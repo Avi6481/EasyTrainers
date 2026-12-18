@@ -1,6 +1,9 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 local Inventory = require("Utils/Inventory")
+local Items = require("Utils/Items")
 local Notify = require("Utils/Notify")
+local Player = require("Utils/Player")
 local CraftingComponents = require("Features/Items/ItemsCraftingComponents")
 local Consumables = require("Features/Items/ItemsConsumables")
 local ItemBuffs = require("Features/Items/ItemBuffs")
@@ -13,13 +16,15 @@ local WeaponRecipes = require("Features/Items/ItemWeaponRecipes")
 local ItemActions = {
     KitQuantity = 10,
     BulkQuantity = 1,
-    Eddies = 100000
+    Eddies = 100000,
+    DropEddies = 10000
 }
 
 ItemActions.MAX_QUANTITY = 999
 ItemActions.MIN_EDDIES = 10000
 ItemActions.MAX_EDDIES = 10000000
 ItemActions.EDDIES_STEP = 10000
+ItemActions.DROP_AMOUNTS = { 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000, 10000000 }
 
 local MONEY = "Items.money"
 
@@ -72,10 +77,6 @@ function ItemActions.GiveUpgradeComponents(amount)
     return GiveByGroup(CraftingComponents, "UpgradeComponent", amount)
 end
 
-function ItemActions.GiveSpecialComponents(amount)
-    return GiveByGroup(CraftingComponents, "Special", amount)
-end
-
 function ItemActions.GiveAllConsumables(amount)
     return GiveAll(Consumables, amount)
 end
@@ -94,10 +95,6 @@ end
 
 function ItemActions.GiveAllBuffs(amount)
     return GiveAll(ItemBuffs, amount)
-end
-
-function ItemActions.GiveBuffsByGroup(group, amount)
-    return GiveByGroup(ItemBuffs, group, amount)
 end
 
 function ItemActions.UnlockAllRecipes()
@@ -148,6 +145,38 @@ function ItemActions.AddEddies(amount)
         Notify.Success(tip("notify.items.eddies", { count = amount }))
     else
         Notify.Error(L("notify.items.eddiesfailed"))
+    end
+end
+
+local function Money(player)
+    local money = Safe.Call(function() return MarketSystem.Money() end)
+    return money and Safe.Call(function() return Game.GetTransactionSystem():GetItemQuantity(player, money) end) or 0
+end
+
+function ItemActions.DropAmount()
+    for _, amount in ipairs(ItemActions.DROP_AMOUNTS) do
+        if amount == ItemActions.DropEddies then return amount end
+    end
+    return ItemActions.DROP_AMOUNTS[1]
+end
+
+function ItemActions.DropMoney(player, amount)
+    amount = math.floor(tonumber(amount) or 0)
+    if not player or amount <= 0 then return end
+    if Player.InVehicle(player) then
+        Notify.Warning(L("notify.items.drop.vehicle"))
+        return
+    end
+    if Money(player) < amount then
+        Notify.Warning(L("notify.items.notenougheddies"))
+        return
+    end
+
+    local dropped = Items.DropMoney(player, amount) or 0
+    if dropped > 0 then
+        Notify.Success(tip("notify.items.droppededdies", { count = Inventory.Comma(dropped) }))
+    else
+        Notify.Error(L("notify.items.why.nodrop"))
     end
 end
 

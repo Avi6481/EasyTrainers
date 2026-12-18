@@ -5,6 +5,7 @@ local Toggle, Slider, Action = Define.Toggle, Define.Slider, Define.Action
 
 local SelfHotkeys = {
     Toggle("NoClip", "noclip.enabled", Self.NoClip),
+    Toggle("NoClipKeepWeapon", "noclip.keepweapon", Self.NoClip, "KeepWeapon"),
     Toggle("GodMode", "self.godmode", Self.GodMode),
     Toggle("Undetectable", "self.undetectable", Self.Undetectable),
     Toggle("Invisibility", "self.invisibility", Self.Invisibility),
@@ -30,7 +31,8 @@ local SelfHotkeys = {
     Slider("Armor", "self.armor", Self.Armor, "Amount", "%d"),
 
     Toggle("Quicksilver", "self.quicksilver", Self.Quicksilver, nil, { Break = "self.cyberware" }),
-    Toggle("RefillRam", "self.refillram", Self.RefillRam)
+    Toggle("RefillRam", "self.refillram", Self.RefillRam),
+    Toggle("JohnnyArm", "self.johnnyarm", Self.JohnnyArm)
 }
 
 return SelfHotkeys

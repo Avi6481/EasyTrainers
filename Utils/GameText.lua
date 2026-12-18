@@ -1,4 +1,9 @@
+local Safe = require("Core/Safe")
+local Text = require("Utils/Text")
+
 local GameText = {}
+
+GameText.MISSING = "Label Not Found"
 
 function GameText.Get(key, fallback)
     if type(key) ~= "string" or key == "" then return fallback end
@@ -16,6 +21,20 @@ function GameText.FromName(name, fallback)
     local found, key = pcall(Game.LocKeyToString, name)
     if found then return GameText.Get(key, fallback) end
     return fallback
+end
+
+function GameText.RecordName(record, fallback)
+    local key = Safe.Call(function() return record:DisplayName() end)
+    local name = key and GameText.FromName(key, nil)
+    if not name or name == "" or name == GameText.MISSING then return fallback end
+    return name
+end
+
+function GameText.RecordDescription(record)
+    local key = Safe.Call(function() return record:LocalizedDescription() end)
+    local text = key and GameText.FromName(key, nil)
+    if not text or text == GameText.MISSING then return "" end
+    return Text.Trim((text:gsub("<.->", "")))
 end
 
 function GameText.Number(value)

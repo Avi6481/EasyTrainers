@@ -1,5 +1,7 @@
 local Logger = require("Core/Logger")
 local Dependencies = require("Core/Dependencies")
+local Safe = require("Core/Safe")
+local Math = require("Utils/Math")
 
 local Input = {}
 
@@ -43,6 +45,15 @@ Input.Mouse = {
 Input.Stick = {
     Left = 0,
     Right = 1
+}
+
+Input.PadTypes = {
+    None = 0,
+    Xbox = 1,
+    PlayStation4 = 2,
+    PlayStation5 = 3,
+    Switch = 4,
+    Other = 5
 }
 
 Input.BlockStatus = {
@@ -138,6 +149,7 @@ local s_NativeText = false
 local s_KeyboardActive = false
 local s_ControllerActive = false
 local s_ControllerConnected = false
+local s_PadType = 0
 local s_NextDeviceCheck = 0
 
 local function Handler()
@@ -164,8 +176,7 @@ local function Method(name)
     local handler = Handler()
     if not handler then return false end
 
-    local ok, found = pcall(function() return handler[name] end)
-    s_Methods[name] = ok and found or false
+    s_Methods[name] = Safe.Call(function() return handler[name] end) or false
     return s_Methods[name]
 end
 
@@ -246,6 +257,7 @@ local function UpdateDevice(now)
     s_KeyboardActive = Call("IsKeyboardActive", false) == true
     s_ControllerActive = s_Buttons ~= 0
     s_ControllerConnected = Call("IsGamepadConnected", false) == true
+    s_PadType = Call("GetGamepadType", 0) or 0
 end
 
 function Input.Update(now)
@@ -300,11 +312,6 @@ function Input.KeyPressed(vk)
     return s_Keys[vk] == true and not s_PrevKeys[vk]
 end
 
-function Input.KeyReleased(vk)
-    Track(vk)
-    return s_Keys[vk] ~= true and s_PrevKeys[vk] == true
-end
-
 function Input.PressedKeys()
     local pressed = Call("GetPressedKeys", nil)
     if type(pressed) ~= "table" then return {} end
@@ -325,16 +332,6 @@ function Input.ButtonPressed(button)
     return HasFlag(s_Buttons, button) and not HasFlag(s_PrevButtons, button)
 end
 
-function Input.ButtonReleased(button)
-    return not HasFlag(s_Buttons, button) and HasFlag(s_PrevButtons, button)
-end
-
-function Input.ButtonName(button)
-    local name = Call("GetGamepadButtonName", nil, button)
-    if type(name) == "string" and name ~= "" then return name end
-    return nil
-end
-
 function Input.ButtonList()
     return BUTTON_LIST
 end
@@ -345,7 +342,7 @@ end
 
 function Input.AxisValue(axis)
     local value = Call("GetGamepadAxis", 0, axis) or 0
-    return math.max(-1, math.min(1, value / 32767))
+    return Math.Clamp(value / 32767, -1, 1)
 end
 
 function Input.MouseDown(button)
@@ -449,6 +446,10 @@ end
 
 function Input.ControllerConnected()
     return s_ControllerConnected
+end
+
+function Input.PadType()
+    return s_PadType
 end
 
 return Input

@@ -1,3 +1,7 @@
+local Safe = require("Core/Safe")
+local Math = require("Utils/Math")
+local Vehicle = require("Utils/Vehicle")
+
 local Aim = {}
 
 local EYE_HEIGHT = 1.6
@@ -9,17 +13,15 @@ end
 function Aim.IsOwn(player, entity)
     if not entity then return true end
     if SameEntity(entity, player) then return true end
-
-    local ok, vehicle = pcall(Game.GetMountedVehicle, player)
-    return ok and SameEntity(entity, vehicle)
+    return SameEntity(entity, Vehicle.SafeMounted(player))
 end
 
 function Aim.Object(player)
     local targeting = Game.GetTargetingSystem()
     if not targeting then return nil end
 
-    local ok, target = pcall(function() return targeting:GetLookAtObject(player, true, false) end)
-    if not ok or Aim.IsOwn(player, target) then return nil end
+    local target = Safe.Call(function() return targeting:GetLookAtObject(player, true, false) end)
+    if Aim.IsOwn(player, target) then return nil end
     return target
 end
 
@@ -27,9 +29,7 @@ function Aim.Point(player)
     local targeting = Game.GetTargetingSystem()
     if not targeting then return nil end
 
-    local ok, point = pcall(function() return targeting:GetLookAtPosition(player, true, false) end)
-    if ok then return point end
-    return nil
+    return Safe.Call(function() return targeting:GetLookAtPosition(player, true, false) end)
 end
 
 function Aim.Ray(player)
@@ -44,26 +44,29 @@ end
 
 function Aim.Distance(player, point)
     local position = player:GetWorldPosition()
-    local dx, dy, dz = point.x - position.x, point.y - position.y, point.z - position.z
-    return math.sqrt((dx * dx) + (dy * dy) + (dz * dz))
+    return Math.Length(point.x - position.x, point.y - position.y, point.z - position.z)
 end
 
 function Aim.Aiming(player)
-    local ok, aiming = pcall(function()
+    return Safe.Call(function()
         local blackboard = player:GetPlayerStateMachineBlackboard()
         return blackboard:GetInt(GetAllBlackboardDefs().PlayerStateMachine.UpperBody) == EnumInt(gamePSMUpperBodyStates.Aim)
-    end)
-    return ok and aiming == true
+    end) == true
+end
+
+function Aim.Scanning(player)
+    return Safe.Call(function()
+        local blackboard = player:GetPlayerStateMachineBlackboard()
+        return blackboard:GetInt(GetAllBlackboardDefs().PlayerStateMachine.Vision) == EnumInt(gamePSMVision.Focus)
+    end) == true
 end
 
 function Aim.IsPuppet(entity)
-    local ok, puppet = pcall(function() return entity:IsPuppet() end)
-    return ok and puppet == true
+    return Safe.Call(function() return entity:IsPuppet() end) == true
 end
 
 function Aim.IsVehicle(entity)
-    local ok, vehicle = pcall(function() return entity:IsVehicle() end)
-    return ok and vehicle == true
+    return Safe.Call(function() return entity:IsVehicle() end) == true
 end
 
 return Aim

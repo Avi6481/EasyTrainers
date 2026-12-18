@@ -14,7 +14,7 @@ local function Build()
 end
 
 function KerenzikovDuration.Update(player)
-    StatModifiers.Sync(OWNER, KerenzikovDuration.Enabled, KerenzikovDuration.Multiplier, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, KerenzikovDuration.Enabled, KerenzikovDuration.Multiplier, player, Build)
 end
 
 return KerenzikovDuration

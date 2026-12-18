@@ -1,5 +1,5 @@
+local ButtonIcons = require("Core/ButtonIcons")
 local Draw = require("Core/Draw")
-local Icons = require("Core/Icons")
 local Input = require("Core/Input")
 local State = require("Core/State")
 local Style = require("Style/Style")
@@ -16,36 +16,36 @@ local s_BindButton = "Y"
 local function WithBind(list, key)
     local copy = {}
     for _, control in ipairs(list) do table.insert(copy, control) end
-    table.insert(copy, { Key = key, Icon = "", Label = "Bind" })
+    table.insert(copy, { Key = key, Label = "Bind" })
     return copy
 end
 
 local function BuildControls()
     local controls = {
         Keyboard = {
-            { Key = "", Icon = Icons.Get("ArrowUp") .. " " .. Icons.Get("ArrowDown"), Label = "Move" },
-            { Key = "Enter", Icon = "", Label = "Select" },
-            { Key = "Backspace", Icon = "", Label = "Back" },
-            { Key = "X", Icon = "", Label = "Mouse" },
-            { Key = "F4", Icon = "", Label = "Close" }
+            { Key = "Up/Down", Label = "Move" },
+            { Key = "Enter", Label = "Select" },
+            { Key = "Backspace", Label = "Back" },
+            { Key = "X", Label = "Mouse" },
+            { Key = "F4", Label = "Close" }
         },
         Controller = {
-            { Key = "D-Pad", Icon = "", Label = "Move" },
-            { Key = "A", Icon = "", Label = "Select" },
-            { Key = "B", Icon = "", Label = "Back" },
-            { Key = "RB +", Icon = Icons.Get("ArrowRight"), Label = "Close" }
+            { Key = "Up/Down", Label = "Move" },
+            { Key = "A", Label = "Select" },
+            { Key = "B", Label = "Back" },
+            { Key = "RB + Right", Label = "Close" }
         },
         Mouse = {
-            { Key = "Wheel", Icon = "", Label = "Move" },
-            { Key = "Left Click", Icon = "", Label = "Select" },
-            { Key = "Right Click", Icon = "", Label = "Back" },
-            { Key = "X", Icon = "", Label = "Cursor" }
+            { Key = "Wheel", Label = "Move" },
+            { Key = "Left Click", Label = "Select" },
+            { Key = "Right Click", Label = "Back" },
+            { Key = "X", Label = "Cursor" }
         },
         Cursor = {
-            { Key = "Click", Icon = "", Label = "Select" },
-            { Key = "Right Click", Icon = "", Label = "Back" },
-            { Key = "Wheel", Icon = "", Label = "Move" },
-            { Key = "X", Icon = "", Label = "Hide Cursor" }
+            { Key = "Click", Label = "Select" },
+            { Key = "Right Click", Label = "Back" },
+            { Key = "Wheel", Label = "Move" },
+            { Key = "X", Label = "Hide Cursor" }
         }
     }
 
@@ -79,32 +79,19 @@ end
 
 local function CurrentSizes()
     local fontSize = Scale.FontSize()
-    local sizes = {
+    return {
         Key = fontSize * ControlsHudStyle.KeyScale,
-        Icon = fontSize * ControlsHudStyle.IconScale,
         Label = fontSize * ControlsHudStyle.LabelScale,
-        PadX = Scale.S(ControlsHudStyle.KeyPaddingX),
-        PadY = Scale.S(ControlsHudStyle.KeyPaddingY),
-        IconGap = Scale.S(ControlsHudStyle.IconSpacing),
         KeySpacing = Scale.S(ControlsHudStyle.KeySpacing),
         ItemSpacing = Scale.S(ControlsHudStyle.ItemSpacing)
     }
-
-    local _, keyHeight = Draw.TextSize("Ag", sizes.Key)
-    sizes.BoxHeight = keyHeight + (sizes.PadY * 2)
-    return sizes
 end
 
 local function MeasureControl(control, sizes)
-    local item = { Item = control, KeyWidth = 0, IconWidth = 0 }
-    if control.Key ~= "" then item.KeyWidth = Draw.TextSize(control.Key, sizes.Key) end
-    if control.Icon ~= "" then item.IconWidth = Draw.TextSize(control.Icon, sizes.Icon) end
-
-    local gap = (item.KeyWidth > 0 and item.IconWidth > 0) and sizes.IconGap or 0
-    item.BoxWidth = item.KeyWidth + gap + item.IconWidth + (sizes.PadX * 2)
-
+    local item = { Item = control }
+    item.KeyWidth = ButtonIcons.Width(control.Key, sizes.Key, true)
     item.LabelWidth, item.LabelHeight = Draw.TextSize(control.Label, sizes.Label)
-    item.Width = item.BoxWidth + sizes.KeySpacing + item.LabelWidth
+    item.Width = item.KeyWidth + sizes.KeySpacing + item.LabelWidth
     return item
 end
 
@@ -135,26 +122,6 @@ local function HudPosition(height)
     return menu.X, menu.Y - gap - height
 end
 
-local function DrawKeycap(item, sizes, x, centerY)
-    local control = item.Item
-    local boxY = centerY - (sizes.BoxHeight * 0.5)
-
-    Draw.Rect(x, boxY, item.BoxWidth, sizes.BoxHeight, Style.Border, Scale.S(ControlsHudStyle.KeyRounding))
-
-    local cursor = x + sizes.PadX
-
-    if item.KeyWidth > 0 then
-        local _, keyHeight = Draw.TextSize(control.Key, sizes.Key)
-        Draw.Text(cursor, centerY - (keyHeight * 0.5), Style.Text, control.Key, sizes.Key)
-        cursor = cursor + item.KeyWidth + (item.IconWidth > 0 and sizes.IconGap or 0)
-    end
-
-    if item.IconWidth > 0 then
-        local _, iconHeight = Draw.TextSize(control.Icon, sizes.Icon)
-        Draw.Text(cursor, centerY - (iconHeight * 0.5), Style.Text, control.Icon, sizes.Icon)
-    end
-end
-
 local function DrawItems(x, y, width, height)
     local sizes = CurrentSizes()
     local padding = Scale.S(ControlsHudStyle.Padding)
@@ -168,9 +135,9 @@ local function DrawItems(x, y, width, height)
     local centerY = y + (height * 0.5)
 
     for _, item in ipairs(items) do
-        DrawKeycap(item, sizes, cursor, centerY)
+        ButtonIcons.Draw(item.Item.Key, cursor, centerY, sizes.Key, 1, true)
 
-        local labelX = cursor + item.BoxWidth + sizes.KeySpacing
+        local labelX = cursor + item.KeyWidth + sizes.KeySpacing
         Draw.Text(labelX, centerY - (item.LabelHeight * 0.5), Style.TextDisabled, item.Item.Label, sizes.Label)
 
         cursor = cursor + item.Width + sizes.ItemSpacing

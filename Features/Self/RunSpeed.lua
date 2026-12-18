@@ -12,7 +12,7 @@ local function Build()
 end
 
 function RunSpeed.Update(player)
-    StatModifiers.Sync(OWNER, RunSpeed.Enabled, RunSpeed.Multiplier, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, RunSpeed.Enabled and RunSpeed.Multiplier > 1, RunSpeed.Multiplier, player, Build)
 end
 
 return RunSpeed

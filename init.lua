@@ -1,26 +1,20 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
+local Group = require("Core/Group")
 local Input = require("Core/Input")
 local State = require("Core/State")
 
 local EasyTrainer = {
-    Version = "2.4.1"
+    Version = "2.5.0"
 }
 
 local MAX_DELTA = 0.1
 
 local s_Render = nil
 local s_Features = nil
-local s_LastClock = nil
-local s_Failed = {}
+local s_Clock = Group.Clock(MAX_DELTA, true, 1 / 60)
 
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
+local Try = Safe.Tracker()
 
 registerForEvent("onInit", function()
     Input.Initialize()
@@ -51,12 +45,7 @@ end)
 
 registerForEvent("onDraw", function()
     if not s_Render then return end
-
-    local now = os.clock()
-    local delta = s_LastClock and (now - s_LastClock) or (1 / 60)
-    s_LastClock = now
-
-    Try("Render", s_Render.Draw, math.max(0, math.min(MAX_DELTA, delta)))
+    Try("Render", s_Render.Draw, s_Clock:Tick())
 end)
 
 registerForEvent("onShutdown", function()

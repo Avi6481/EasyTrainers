@@ -12,7 +12,7 @@ local function Build()
 end
 
 function DodgeChance.Update(player)
-    StatModifiers.Sync(OWNER, DodgeChance.Enabled, DodgeChance.Percent, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, DodgeChance.Enabled, DodgeChance.Percent, player, Build)
 end
 
 return DodgeChance

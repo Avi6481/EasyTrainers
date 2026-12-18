@@ -14,7 +14,7 @@ local function Build()
 end
 
 function StrongerHeals.Update(player)
-    StatModifiers.Sync(OWNER, StrongerHeals.Enabled, StrongerHeals.Percent, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, StrongerHeals.Enabled, StrongerHeals.Percent, player, Build)
 end
 
 return StrongerHeals

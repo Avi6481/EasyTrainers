@@ -14,7 +14,7 @@ local function Build()
 end
 
 function QuickhackSpread.Update(player)
-    StatModifiers.Sync(OWNER, QuickhackSpread.Enabled, QuickhackSpread.Amount, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, QuickhackSpread.Enabled, QuickhackSpread.Amount, player, Build)
 end
 
 return QuickhackSpread

@@ -1,3 +1,5 @@
+local Animation = require("Core/Animation")
+local ButtonIcons = require("Core/ButtonIcons")
 local Config = require("Core/Config")
 local InputBlock = require("Core/InputBlock")
 local Language = require("Core/Language")
@@ -36,6 +38,7 @@ Settings.Window = {
 local KEEP_ON_RESET = {
     Language = true,
     Hotkeys = true,
+    HotkeysOn = true,
     OptionHotkeys = true
 }
 
@@ -81,10 +84,14 @@ function Settings.Initialize()
 
     s_Store:Bind("Language", Settings.Language, { "Code" })
     s_Store:Bind("Window", Settings.Window, { "X", "Y", "Width", "Height" })
-    s_Store:Bind("Theme", Theme.Settings, { "Name", "Opacity", "Custom" })
+    s_Store:Bind("Theme", Theme.Settings, {
+        "Name", "Opacity", "Custom", "Effect", "RgbAccent", "RgbBackground", "RgbText", "RgbBorder", "RgbCycle"
+    })
     s_Store:Bind("Scale", Scale, { "Auto", "Manual", "TextScale" })
     s_Store:Bind("Layout", Layout, { "OptionHeight", "Spacing", "Padding", "Rounding" })
     s_Store:Bind("Menu", Menu, { "ShowEdgeFade" })
+    s_Store:Bind("Animation", Animation, { "Enabled", "Typewriter" })
+    s_Store:Bind("ButtonIcons", ButtonIcons.Style, { "Family" })
     s_Store:Bind("SubmenuBar", SubmenuBarStyle, { "Enabled" })
     s_Store:Bind("ControlsHud", ControlsHudStyle, { "Enabled" })
     s_Store:Bind("TipBox", TipBox.Style, { "Enabled" })
@@ -101,6 +108,7 @@ function Settings.Initialize()
     s_Store:Bind("InputBlock", InputBlock, { "Enabled" })
     s_Store:Bind("BlockedControls", InputBlock.Extra, InputBlock.ExtraIds())
     s_Store:Bind("Hotkeys", State.Hotkeys, { "ToggleMenu" })
+    s_Store:Bind("HotkeysOn", Hotkeys, { "Enabled" })
     s_Store:Bind("OptionHotkeys", Hotkeys.Bindings, Hotkeys.Ids())
     Hotkeys.Fill()
 
@@ -114,7 +122,7 @@ end
 function Settings.Update(delta)
     TrackWindow()
     SyncRounding()
-    Theme.Update(delta)
+    Theme.Update(delta, Welcome.Visible())
     s_Store:Update()
 end
 
@@ -136,6 +144,10 @@ function Settings.Reset()
     s_Store:Reset(KEEP_ON_RESET)
     ApplyWindow()
     Theme.Refresh(false)
+end
+
+function Settings.Store()
+    return s_Store
 end
 
 function Settings.Shutdown()

@@ -16,6 +16,7 @@ local function ComboStats()
 end
 
 function InfiniteCombo.Update(player)
+    -- with one stat on the weapon and the other on the player it only worked on fists, so both stats go on both
     HeldStats.Weapon(OWNERS, InfiniteCombo.Enabled, ComboStats)
     HeldStats.Player(OWNERS, InfiniteCombo.Enabled, player, ComboStats)
 end

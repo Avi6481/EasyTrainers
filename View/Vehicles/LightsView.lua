@@ -1,6 +1,7 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
 local Vehicles = require("Features/Vehicles/Vehicles")
 
 local LightsView = {}
@@ -19,10 +20,7 @@ local s_Items = nil
 local function Items()
     if s_Items then return s_Items end
 
-    s_Items = {}
-    for index, kind in ipairs(Vehicles.Lights.Types) do
-        s_Items[index] = { Label = L("vehicles.lights.types." .. kind:lower()), Tip = "" }
-    end
+    s_Items = Rows.Choices(Vehicles.Lights.Types, "vehicles.lights.types.", { Lower = true })
     return s_Items
 end
 
@@ -38,11 +36,6 @@ local function SingleChanged(color)
     Vehicles.LightColor(Kind(), color)
 end
 
-local function Button(key, action)
-    if Widgets.Button(L("vehicles.lights." .. key .. ".label")) then action() end
-    Widgets.Tip(L("vehicles.lights." .. key .. ".tip"))
-end
-
 local function View()
     Widgets.ColorPicker(L("vehicles.lights.all.label"), s_State.AllColor, false, AllChanged)
     Widgets.Tip(L("vehicles.lights.all.tip"))
@@ -50,23 +43,21 @@ local function View()
         Vehicles.LightStrength(s_State.Strength)
     end
     Widgets.Tip(L("vehicles.lights.strength.tip"))
-    Widgets.SliderFloat(L("vehicles.lights.fade.label"), s_FadeSpeed, 0.05, 1, 0.05, "%.2f", s_Fade)
-    Widgets.Tip(L("vehicles.lights.fade.tip"))
-    Button("off", function() Vehicles.LightColor(nil, BLACK) end)
-    Button("reset", Vehicles.LightReset)
+    Rows.SliderFloat("vehicles.lights.fade", s_FadeSpeed, 0.05, 1, 0.05, "%.2f", s_Fade)
+    Rows.Button("vehicles.lights.off", function() Vehicles.LightColor(nil, BLACK) end)
+    Rows.Button("vehicles.lights.reset", Vehicles.LightReset)
 
     Widgets.Break(L("vehicles.lights.single"))
-    Widgets.Dropdown(L("vehicles.lights.kind.label"), s_Kind, Items())
-    Widgets.Tip(L("vehicles.lights.kind.tip"))
+    Rows.Dropdown("vehicles.lights.kind", s_Kind, Items())
     Widgets.ColorPicker(L("vehicles.lights.color.label"), s_State.SingleColor, false, SingleChanged)
     Widgets.Tip(L("vehicles.lights.color.tip"))
     if Widgets.SliderFloat(L("vehicles.lights.singlestrength.label"), s_SingleStrength, 0, 5, 0.1, "%.1fx") then
         Vehicles.LightStrength(s_State.SingleStrength, Kind())
     end
     Widgets.Tip(L("vehicles.lights.singlestrength.tip"))
-    Button("on", function() Vehicles.LightSwitch(Kind(), true) end)
-    Button("switchoff", function() Vehicles.LightSwitch(Kind(), false) end)
-    Button("resetone", function() Vehicles.LightResetOne(Kind()) end)
+    Rows.Button("vehicles.lights.on", function() Vehicles.LightSwitch(Kind(), true) end)
+    Rows.Button("vehicles.lights.switchoff", function() Vehicles.LightSwitch(Kind(), false) end)
+    Rows.Button("vehicles.lights.resetone", function() Vehicles.LightResetOne(Kind()) end)
 end
 
 LightsView.Menu = Submenu.Create("vehicles.lights.label", View)

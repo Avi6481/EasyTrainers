@@ -11,7 +11,7 @@ local function Build()
 end
 
 function CombatRegen.Update(player)
-    StatModifiers.Sync(OWNER, CombatRegen.Enabled, true, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, CombatRegen.Enabled, true, player, Build)
 end
 
 return CombatRegen

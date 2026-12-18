@@ -1,5 +1,6 @@
 local Draw = require("Core/Draw")
 local Input = require("Core/Input")
+local Safe = require("Core/Safe")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Scale = require("Style/Scale")
@@ -62,8 +63,8 @@ end
 
 local function Paste()
     if not TextFieldStyle.AllowPaste then return end
-    local ok, clipboard = pcall(ImGui.GetClipboardText)
-    if not ok or type(clipboard) ~= "string" then return end
+    local clipboard = Safe.Call(ImGui.GetClipboardText)
+    if type(clipboard) ~= "string" then return end
 
     for character in clipboard:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
         local byte = character:byte(1)
@@ -98,10 +99,6 @@ function TextField.Active(id)
     return s_Id ~= nil and s_Id == id
 end
 
-function TextField.AnyActive()
-    return s_Id ~= nil
-end
-
 function TextField.Update()
     if s_Id == nil or State.Time.Frame == s_Frame then return TextField.Result.None end
 
@@ -128,10 +125,6 @@ end
 
 function TextField.Text()
     return s_Buffer
-end
-
-function TextField.Fresh()
-    return s_Fresh
 end
 
 function TextField.Width(placeholder, fontSize)

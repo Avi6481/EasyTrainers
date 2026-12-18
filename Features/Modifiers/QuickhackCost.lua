@@ -41,6 +41,7 @@ local function GetCost(action, wrapped)
 end
 
 function QuickhackCost.Initialize()
+    -- 100% didn't make quickhacks free before, cutting the cost right where the game reads it does
     Override("BaseScriptableAction", "GetCost", GetCost)
 end
 

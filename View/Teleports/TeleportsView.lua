@@ -1,9 +1,11 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Text = require("Utils/Text")
 local Teleports = require("Features/Teleports/Teleports")
 local MapPins = require("Features/Teleports/MapPins")
 local Locations = require("Features/Teleports/Locations")
+local Rows = require("View/Rows")
 local MapPinsView = require("View/Teleports/MapPinsView")
 local LocationsView = require("View/Teleports/LocationsView")
 local TeleportSettingsView = require("View/Teleports/TeleportSettingsView")
@@ -39,15 +41,6 @@ local function Count(section)
     return MapPinsView.Count(section)
 end
 
-local function Badge(section, count)
-    local badge = s_Badges[section.Id]
-    if not badge or badge.Count ~= count then
-        badge = { Count = count, Text = tostring(count) }
-        s_Badges[section.Id] = badge
-    end
-    return badge.Text
-end
-
 local function Matches()
     local query = s_State.Query
     if s_MatchedQuery ~= query or s_MatchedPins ~= MapPins.All or s_MatchedLocations ~= #Locations.All then
@@ -81,18 +74,13 @@ local function Results(matches)
     if #matches == 0 then Widgets.ValueRow(L("teleports.search.none"), "") end
 end
 
-local function SectionOverview(section)
-    return MapPinsView.Overview(section, section.Label, section.All)
-end
-
 local function SectionLinks(ids)
     for _, id in ipairs(ids) do
         local section = MapPins.Sections[id]
         local count = section and Count(section) or 0
         if count > 0 then
-            Widgets.SubmenuButton(section.Label, MapPinsView.Menu(section), Badge(section, count))
+            Widgets.SubmenuButton(section.Label, MapPinsView.Menu(section), Text.Badge(s_Badges, section.Id, count))
             Widgets.Tip(L(section.Key and ("teleports.sections." .. section.Key .. ".tip") or "teleports.group.tip"))
-            MapPinsView.Info(SectionOverview, section, true)
         end
     end
 end
@@ -150,6 +138,14 @@ local function TeleportTo()
     Widgets.Tip(L("teleports.teleportto.tip"))
 end
 
+local function FastTravel()
+    if Teleports.FastTravelRunning() then
+        Rows.Button("teleports.stopft", Teleports.StopFastTravel)
+        return
+    end
+    Rows.Button("teleports.unlockft", Teleports.UnlockFastTravel, true)
+end
+
 local function View()
     Teleports.Watch()
 
@@ -161,13 +157,11 @@ local function View()
         return
     end
 
-    Widgets.SubmenuButton(L("teleports.settings.label"), TeleportSettingsView.Menu)
-    Widgets.Tip(L("teleports.settings.tip"))
-    if Widgets.Button(L("teleports.waypoint.label")) then Teleports.ToWaypoint() end
-    Widgets.Tip(L("teleports.waypoint.tip"))
-    if Widgets.Button(L("teleports.objective.label")) then Teleports.ToObjective() end
-    Widgets.Tip(L("teleports.objective.tip"))
+    Rows.Link("teleports.settings", TeleportSettingsView.Menu)
+    Rows.Button("teleports.waypoint", Teleports.ToWaypoint)
+    Rows.Button("teleports.objective", Teleports.ToObjective)
     TeleportTo()
+    FastTravel()
 
     Widgets.Break(L("teleports.locations"))
     YourLocations()

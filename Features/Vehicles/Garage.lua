@@ -1,29 +1,37 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 local Notify = require("Utils/Notify")
+local Records = require("Utils/Records")
+local Vehicle = require("Utils/Vehicle")
 local Catalog = require("Features/Vehicles/Catalog")
 
-local Garage = {
-    Ready = false
-}
+local Garage = {}
 
 local s_Unlocked = {}
 
 function Garage.Refresh()
-    local ok, list = pcall(function() return Game.GetVehicleSystem():GetPlayerUnlockedVehicles() end)
-    if not ok or type(list) ~= "table" then return end
+    local list = Safe.Call(function() return Game.GetVehicleSystem():GetPlayerUnlockedVehicles() end)
+    if type(list) ~= "table" then return end
 
     local unlocked = {}
-    for _, vehicle in ipairs(list) do unlocked[Catalog.Key(vehicle.recordID)] = true end
+    for _, vehicle in ipairs(list) do unlocked[Records.Key(vehicle.recordID)] = true end
     s_Unlocked = unlocked
-    Garage.Ready = true
 end
 
 function Garage.IsUnlocked(vehicle)
     return s_Unlocked[vehicle.Key] == true
 end
 
+local function MountedKey()
+    local vehicle = Vehicle.Mounted(Game.GetPlayer())
+    local record = vehicle and Safe.Call(function() return vehicle:GetRecordID() end)
+    return record and Records.Key(record)
+end
+
 local function Apply(system, vehicle, enable)
-    system:EnablePlayerVehicle(vehicle.Id, enable, not enable)
+    -- taking the car V sits in out of the garage used to despawn it right under V
+    local despawn = not enable and MountedKey() ~= vehicle.Key
+    system:EnablePlayerVehicle(vehicle.Id, enable, despawn)
     if enable then
         s_Unlocked[vehicle.Key] = true
     else
@@ -53,7 +61,6 @@ end
 
 function Garage.Clear()
     s_Unlocked = {}
-    Garage.Ready = false
 end
 
 return Garage

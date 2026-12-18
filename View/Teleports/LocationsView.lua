@@ -1,7 +1,9 @@
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Text = require("Utils/Text")
 local Teleports = require("Features/Teleports/Teleports")
 local Locations = require("Features/Teleports/Locations")
+local Doc = require("View/Doc")
 local MapPinsView = require("View/Teleports/MapPinsView")
 
 local LocationsView = {}
@@ -10,23 +12,15 @@ local s_Menus = {}
 local s_Badges = setmetatable({}, { __mode = "k" })
 
 local function Info(location)
-    if location.Doc and location.DocMap == Teleports.ShowMap then return location.Doc end
+    if location.Doc then return location.Doc end
 
-    location.DocMap = Teleports.ShowMap
-    location.Doc = {
-        { Kind = "Eyebrow", Text = location.Category },
-        { Kind = "Title", Text = location.Name },
-        { Kind = "Separator" },
-        { Kind = "Row", Label = L("teleports.info.district"), Value = location.District },
-        { Kind = "Row", Label = L("teleports.info.area"), Value = location.Area }
-    }
+    location.Doc = Doc.New(location.Category, location.Name)
+    table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.district"), Value = location.District })
+    table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.area"), Value = location.Area })
     if location.Place then
         table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.place"), Value = location.Place })
     end
-    table.insert(location.Doc, { Kind = "Text", Text = tip("teleports.info.by", { creator = location.Creator }), Tone = "Soft" })
-    if Teleports.ShowMap then
-        table.insert(location.Doc, { Kind = "Map", Focus = location, Player = Teleports.Player })
-    end
+    Doc.Text(location.Doc, tip("teleports.info.by", { creator = location.Creator }), "Soft")
     return location.Doc
 end
 
@@ -59,19 +53,6 @@ local function CategoryMenu(category)
     return menu
 end
 
-local function CategoryOverview(category)
-    return MapPinsView.Overview(category, category.Name, category.Locations)
-end
-
-local function Badge(category, count)
-    local badge = s_Badges[category]
-    if not badge or badge.Count ~= count then
-        badge = { Count = count, Text = tostring(count) }
-        s_Badges[category] = badge
-    end
-    return badge.Text
-end
-
 local function Count(category)
     return #Teleports.Filtered(category.Locations) + #Teleports.SavedIn(category.Name)
 end
@@ -92,8 +73,7 @@ function LocationsView.Creators()
             for _, category in ipairs(creator.Categories) do
                 local count = Count(category)
                 if count > 0 then
-                    Widgets.SubmenuButton(category.Name, CategoryMenu(category), Badge(category, count))
-                    MapPinsView.Info(CategoryOverview, category, true)
+                    Widgets.SubmenuButton(category.Name, CategoryMenu(category), Text.Badge(s_Badges, category, count))
                 end
             end
         end

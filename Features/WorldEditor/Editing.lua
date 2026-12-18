@@ -1,4 +1,5 @@
 local Notify = require("Utils/Notify")
+local Text = require("Utils/Text")
 local Entities = require("Features/WorldEditor/Entities")
 local Physics = require("Features/WorldEditor/Physics")
 local Selection = require("Features/WorldEditor/Selection")
@@ -10,10 +11,6 @@ local Clipboard = require("Features/WorldEditor/Clipboard")
 local Saves = require("Features/WorldEditor/Saves")
 
 local Editing = {}
-
-local function Count(key, count)
-    return tip(key .. (count == 1 and ".one" or ".many"), { count = count })
-end
 
 function Editing.Attach(children, parent)
     local attached, lastName, lastChild, lastReason, loose = 0, nil, nil, nil, nil
@@ -62,7 +59,7 @@ end
 
 function Editing.DetachChildren(item)
     local detached = Attachments.DetachChildrenOf(item.Entity)
-    if detached > 0 then Notify.Info(Count("notify.worldeditor.detach.done", detached)) end
+    if detached > 0 then Notify.Info(Text.Plural("notify.worldeditor.detach.done", detached)) end
     return detached
 end
 
@@ -125,11 +122,11 @@ function Editing.DeleteFocus(depth)
 end
 
 function Editing.DetachAll()
-    Notify.Info(Count("notify.worldeditor.scene.detachedall", Attachments.DetachAll()))
+    Notify.Info(Text.Plural("notify.worldeditor.scene.detachedall", Attachments.DetachAll()))
 end
 
 function Editing.DeleteAll()
-    Notify.Info(Count("notify.worldeditor.scene.deletedall", PropSpawner.DeleteAll()))
+    Notify.Info(Text.Plural("notify.worldeditor.scene.deletedall", PropSpawner.DeleteAll()))
 end
 
 function Editing.AddSelectionToScene()
@@ -141,7 +138,7 @@ function Editing.AddSelectionToScene()
         Notify.Warning(L("notify.worldeditor.scene.nothingnew"))
         return
     end
-    Notify.Success(Count("notify.worldeditor.scene.added", added))
+    Notify.Success(Text.Plural("notify.worldeditor.scene.added", added))
 end
 
 function Editing.Save(name, items)

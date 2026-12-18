@@ -1,4 +1,5 @@
 local Animation = require("Core/Animation")
+local Binding = require("Core/Binding")
 local Draw = require("Core/Draw")
 local Input = require("Core/Input")
 local Language = require("Core/Language")
@@ -45,10 +46,6 @@ local s_Status = ""
 
 ControlsHud.SetBindKeys(KeyBind.KeyName(NavigationStyle.BindKey), KeyBind.ButtonName(NavigationStyle.BindButton))
 
-local function Empty(binding)
-    return #binding.Keys == 0 and #binding.Buttons == 0
-end
-
 local function HotkeyTip(definition)
     local version = Hotkeys.Version()
     local code = Language.GetCurrentCode()
@@ -56,7 +53,7 @@ local function HotkeyTip(definition)
 
     s_TipFor, s_TipVersion, s_TipCode = definition, version, code
     local binding = Hotkeys.Binding(definition)
-    s_Tip = Empty(binding) and "" or tip("bindpopup.tiphotkey", { keys = KeyBind.FormatBinding(binding) })
+    s_Tip = Binding.Empty(binding) and "" or tip("bindpopup.tiphotkey", { keys = KeyBind.FormatBinding(binding) })
     return s_Tip
 end
 
@@ -119,10 +116,6 @@ local function UpdateCapture()
 
     local result = KeyBind.Update(Hotkeys.Binding(s_Definition))
     if result then Finish(result) end
-end
-
-function BindPopup.IsOpen()
-    return s_Definition ~= nil
 end
 
 function BindPopup.Update()
@@ -190,10 +183,7 @@ local function DrawBox(x, y, width, height, sizes, name, hints)
     local rounding = Scale.S(Layout.Rounding)
     local right = x + width - padding - 3
 
-    Draw.RectFilled(x + 3, y + 3, width - 3, height - 3, Style.Shadow, rounding)
-    Draw.RectFilled(x, y, width - 3, height - 3, Style.BackgroundLight, rounding)
-    Draw.LeftAccent(x, y, height - 3, Style.Accent, rounding, Scale.S(STYLE.AccentWidth))
-    Draw.Rect(x, y, width - 3, height - 3, Style.Border, rounding, nil, 1)
+    Draw.Card(x, y, width, height, rounding, Style.BackgroundLight, Style.Accent, Scale.S(STYLE.AccentWidth), Style.Shadow, Style.Border, 3)
 
     local cursor = y + padding
     local eyebrow = L("bindpopup.title"):upper()

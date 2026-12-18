@@ -12,7 +12,7 @@ local function Build()
 end
 
 function ExtraRam.Update(player)
-    StatModifiers.Sync(OWNER, ExtraRam.Enabled, ExtraRam.Amount, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, ExtraRam.Enabled, ExtraRam.Amount, player, Build)
 end
 
 return ExtraRam

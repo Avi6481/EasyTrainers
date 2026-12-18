@@ -3,8 +3,11 @@ local Navigation = require("Navigation/Navigation")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local Notify = require("Utils/Notify")
+local Text = require("Utils/Text")
 local Facts = require("Features/World/Facts")
 local GameFacts = require("Features/World/GameFacts")
+local Rows = require("View/Rows")
+local Doc = require("View/Doc")
 
 local FactsView = {}
 
@@ -20,9 +23,15 @@ local GAME_MIN = -9999
 local GAME_MAX = 99999
 local MARGIN_ROWS = 2
 
+local Row = Rows.Prefix(KEY)
+local AllRow = Rows.Prefix(ALL)
+local CategoryRow = Rows.Prefix(CATEGORIES)
+local AllCategoryRow = Rows.Prefix(ALL_CATEGORIES)
+
 local s_Menus = {}
 local s_Toggles = {}
 local s_Choices = {}
+local s_Picks = {}
 local s_Docs = {}
 local s_Badges = {}
 local s_CustomName = { Value = "" }
@@ -48,7 +57,6 @@ local s_AllSearch = { Query = "", Matched = nil, Version = nil, Results = {} }
 local s_AllSearchRef = Ref.Field(s_AllSearch, "Query")
 local s_Searches = {}
 local s_CategoryMenus = {}
-local s_Counts = {}
 local s_Headings = {}
 local s_WindowTop = 0
 local s_WindowBottom = 0
@@ -65,7 +73,7 @@ local function ToggleRef(fact)
         ref = Ref.New(function()
             return (Facts.Values[fact.Name] or 0) > 0
         end, function(value)
-            Facts.Set(fact.Name, value and 1 or 0)
+            Facts.Toggle(fact.Name, value)
         end)
         s_Toggles[fact.Name] = ref
     end
@@ -99,29 +107,85 @@ local function ChoiceItems(fact)
     return items
 end
 
+local function PickRef(fact)
+    local ref = s_Picks[fact.Key]
+    if not ref then
+        ref = Ref.New(function()
+            return Facts.Picked(fact) + 1
+        end, function(index)
+            Facts.SetChoice(fact, index)
+        end)
+        s_Picks[fact.Key] = ref
+    end
+    return ref
+end
+
+local function PickItems(fact)
+    local items = {}
+    for index, option in ipairs(fact.Options) do
+        local key = ITEMS .. fact.Key .. ".values." .. option
+        table.insert(items, { Label = L(key), Tip = L(KEY .. (index == 1 and "panel.clearall" or "panel.onlyone")) })
+    end
+    return items
+end
+
+local function Stale(cached, names)
+    if not cached or cached.Version ~= GameFacts.Version then return true end
+    for index, name in ipairs(names) do
+        if cached.Values[index] ~= Facts.Values[name] then return true end
+    end
+    return false
+end
+
+local function Seen(text)
+    if text == "" then return nil end
+    return (text:gsub("[^, ]+", function(token)
+        if token == "+1" then return L(KEY .. "panel.countsup") end
+    end))
+end
+
 local function FactInfo(entry)
     local fact = entry.Fact
-    local value = Facts.Values[fact.Name]
-    local cached = s_Docs[fact.Name]
-    if cached and cached.Value == value then return cached.Doc end
+    local cached = s_Docs[fact.Key]
+    if not Stale(cached, entry.Names) then return cached.Doc end
 
-    local doc = {
-        { Kind = "Eyebrow", Text = L(CATEGORIES .. entry.Category .. ".label") },
-        { Kind = "Title", Text = L(ITEMS .. fact.Key .. ".label") },
-        { Kind = "Separator" },
-        { Kind = "Row", Label = L(KEY .. "panel.fact"), Value = fact.Name },
-        { Kind = "Row", Label = L(KEY .. "panel.value"), Value = ValueText(value), Tone = "Strong" },
-        { Kind = "Text", Text = L(ITEMS .. fact.Key .. ".info") }
-    }
-    if fact.Risky then table.insert(doc, { Kind = "Text", Text = L(KEY .. "panel.risky"), Tone = "Warn" }) end
-    table.insert(doc, { Kind = "Text", Text = L(KEY .. "panel.note"), Tone = "Warn" })
-    s_Docs[fact.Name] = { Value = value, Doc = doc }
+    local values = {}
+    local doc = Doc.New(L(CATEGORIES .. entry.Category .. ".label"), L(ITEMS .. fact.Key .. ".label"))
+    if fact.Choice then
+        for index, name in ipairs(fact.Choice) do
+            values[index] = Facts.Values[name]
+            table.insert(doc, { Kind = "Row", Label = name, Value = ValueText(values[index]) })
+        end
+    else
+        values[1] = Facts.Values[fact.Name]
+        Doc.Row(doc, KEY .. "panel.fact", fact.Name)
+        Doc.Row(doc, KEY .. "panel.value", ValueText(values[1]), "Strong")
+    end
+
+    local known = GameFacts.Find(entry.Names[1])
+    if known then
+        Doc.Row(doc, ALL .. "panel.quest", known.Group.Name)
+        Doc.Row(doc, KEY .. "panel.values", Seen(known.Seen))
+    end
+
+    Doc.Text(doc, L(ITEMS .. fact.Key .. ".info"))
+    if fact.Risky then Doc.Text(doc, L(KEY .. "panel.risky"), "Warn") end
+    if fact.Prefix then Doc.Text(doc, L(KEY .. "panel.final"), "Warn") end
+    Doc.Text(doc, L(KEY .. "panel.note"), "Warn")
+    s_Docs[fact.Key] = { Version = GameFacts.Version, Values = values, Doc = doc }
     return doc
 end
 
 local function FactRow(fact, entry)
     local label = L(ITEMS .. fact.Key .. ".label")
-    if fact.Values then
+    if fact.Prefix then
+        -- holds on purpose, as one press a double tap on the way in won Trauma Drama, and the xp, eddies and texts can't be taken back
+        if Widgets.HoldButton(label) then Facts.WinArcade(fact) end
+    elseif fact.Choice then
+        if not entry.Items then entry.Items = PickItems(fact) end
+        -- the old separate ending toggles could leave two partners set and only the first shows, so picking the shown one writes the group again
+        Widgets.Dropdown(label, PickRef(fact), entry.Items, nil, true)
+    elseif fact.Values then
         if not entry.Items then entry.Items = ChoiceItems(fact) end
         Widgets.Dropdown(label, ChoiceRef(fact), entry.Items)
     else
@@ -134,25 +198,28 @@ end
 local function CategoryMenu(category)
     local entries = {}
     for _, fact in ipairs(category.Facts) do
-        table.insert(entries, { Fact = fact, Category = category.Key })
+        table.insert(entries, { Fact = fact, Category = category.Key, Names = fact.Choice or { fact.Name } })
     end
 
     return Submenu.Create(CATEGORIES .. category.Key .. ".label", function()
         Facts.Watch()
-        if category.Keep then
-            Widgets.Toggle(L(KEY .. "keep.label"), s_KeepRef)
-            Widgets.Tip(L(KEY .. "keep.tip"))
-        end
+        if category.Db then GameFacts.Want(category.Db) end
+        if category.Keep then Row.Toggle("keep", s_KeepRef) end
         for index, fact in ipairs(category.Facts) do FactRow(fact, entries[index]) end
     end)
 end
 
 for _, category in ipairs(Facts.Categories) do s_Menus[category.Key] = CategoryMenu(category) end
 
+local function Active(fact)
+    if fact.Choice then return Facts.Picked(fact) > 0 end
+    return (Facts.Values[fact.Name] or 0) > 0
+end
+
 local function Badge(category)
     local active = 0
     for _, fact in ipairs(category.Facts) do
-        if (Facts.Values[fact.Name] or 0) > 0 then active = active + 1 end
+        if Active(fact) then active = active + 1 end
     end
 
     local badge = s_Badges[category.Key]
@@ -163,15 +230,6 @@ local function Badge(category)
     return badge.Text
 end
 
-local function Count(value)
-    local text = s_Counts[value]
-    if text then return text end
-
-    text = tostring(value)
-    s_Counts[value] = text
-    return text
-end
-
 local function Heading(count)
     local text = s_Headings[count]
     if text then return text end
@@ -179,11 +237,6 @@ local function Heading(count)
     text = tip(ALL .. "results", { count = count })
     s_Headings[count] = text
     return text
-end
-
-local function Empty(key)
-    Widgets.ValueRow(L(ALL .. key .. ".label"), "")
-    Widgets.Tip(L(ALL .. key .. ".tip"))
 end
 
 local function BeginWindow()
@@ -217,8 +270,8 @@ local function GameFactInfo(fact)
         { Kind = "Row", Label = L(KEY .. "panel.value"), Value = ValueText(value), Tone = "Strong" },
         { Kind = "Row", Label = L(ALL .. "panel.quest"), Value = fact.Group.Name },
         { Kind = "Row", Label = L(ALL .. "panel.seen"), Value = fact.Seen ~= "" and fact.Seen or none },
-        { Kind = "Row", Label = L(ALL .. "panel.sets"), Value = Count(fact.Sets) },
-        { Kind = "Row", Label = L(ALL .. "panel.checks"), Value = Count(fact.Checks) },
+        { Kind = "Row", Label = L(ALL .. "panel.sets"), Value = Text.Count(fact.Sets) },
+        { Kind = "Row", Label = L(ALL .. "panel.checks"), Value = Text.Count(fact.Checks) },
         { Kind = "Row", Label = L(ALL .. "panel.setin"), Value = setIn ~= "" and setIn or none },
         { Kind = "Row", Label = L(ALL .. "panel.checkedin"), Value = checkedIn ~= "" and checkedIn or none },
         { Kind = "Text", Text = L(KEY .. "panel.note"), Tone = "Warn" }
@@ -264,7 +317,7 @@ local function Results(results)
     Widgets.Break(Heading(#results))
     BeginWindow()
     for _, fact in ipairs(results) do GameFactRow(fact) end
-    if #results == 0 then Empty("none") end
+    if #results == 0 then AllRow.Empty("none") end
 end
 
 local function Search(category)
@@ -288,7 +341,7 @@ local function GameCategoryView(category)
     Widgets.Tip(L(ALL .. "search.categorytip"))
 
     if not category.Loaded then
-        Empty(category.Failed and "missing" or "loading")
+        AllRow.Empty(category.Failed and "missing" or "loading")
         return
     end
 
@@ -333,7 +386,7 @@ local function AllView()
     Widgets.Tip(L(ALL .. "search.alltip"))
 
     if not GameFacts.Ready then
-        Empty(GameFacts.Failed and "missing" or "loading")
+        AllRow.Empty(GameFacts.Failed and "missing" or "loading")
         return
     end
 
@@ -343,13 +396,12 @@ local function AllView()
     end
 
     if s_AllSearch.Query ~= "" then
-        Empty("empty")
+        AllRow.Empty("empty")
         return
     end
 
     for _, category in ipairs(GameFacts.Categories) do
-        Widgets.SubmenuButton(L(ALL_CATEGORIES .. category.Key .. ".label"), GameCategoryMenu(category), Count(category.Count))
-        Widgets.Tip(L(ALL_CATEGORIES .. category.Key .. ".tip"))
+        AllCategoryRow.Link(category.Key, GameCategoryMenu(category), Text.Count(category.Count))
     end
 
     Widgets.Break("")
@@ -384,8 +436,7 @@ local function CustomView()
     Facts.Watch()
     local custom = Facts.Custom
 
-    Widgets.SubmenuButton(L(ALL .. "label"), AllMenu, GameFacts.Ready and Count(GameFacts.Total) or nil)
-    Widgets.Tip(L(ALL .. "tip"))
+    Row.Link("all", AllMenu, GameFacts.Ready and Text.Count(GameFacts.Total) or nil)
     Widgets.Break("")
 
     s_CustomName.Value = custom.Name
@@ -395,8 +446,7 @@ local function CustomView()
     Widgets.Tip(L(KEY .. "custom.name.tip"))
     Widgets.Info(CustomInfo)
 
-    Widgets.ValueRow(L(KEY .. "custom.value.label"), Facts.ValidName(custom.Name) and ValueText(custom.Value) or "")
-    Widgets.Tip(L(KEY .. "custom.value.tip"))
+    Row.Value("custom.value", Facts.ValidName(custom.Name) and ValueText(custom.Value) or "")
     Widgets.Info(CustomInfo)
 
     if Widgets.NumberActionInt(L(KEY .. "custom.set.label"), s_CustomValueRef, MIN_VALUE, MAX_VALUE, 1, "%d") then
@@ -416,13 +466,11 @@ local function View()
     Facts.Watch()
 
     for _, category in ipairs(Facts.Categories) do
-        Widgets.SubmenuButton(L(CATEGORIES .. category.Key .. ".label"), s_Menus[category.Key], Badge(category))
-        Widgets.Tip(L(CATEGORIES .. category.Key .. ".tip"))
+        CategoryRow.Link(category.Key, s_Menus[category.Key], Badge(category))
     end
 
     Widgets.Break("")
-    Widgets.SubmenuButton(L(KEY .. "custom.label"), CustomMenu)
-    Widgets.Tip(L(KEY .. "custom.tip"))
+    Row.Link("custom", CustomMenu)
 end
 
 FactsView.Menu = Submenu.Create("facts.title", View)

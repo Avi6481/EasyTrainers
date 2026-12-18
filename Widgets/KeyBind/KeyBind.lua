@@ -1,4 +1,5 @@
 local Animation = require("Core/Animation")
+local Binding = require("Core/Binding")
 local Draw = require("Core/Draw")
 local Icons = require("Core/Icons")
 local Input = require("Core/Input")
@@ -166,6 +167,7 @@ end
 
 KeyBind.Begin = StartCapture
 
+-- every key code is checked, the old capture only knew the keys in its own list so some keys couldn't be bound
 local function DownKeys()
     local down = {}
     for _, key in ipairs(Input.PressedKeys()) do
@@ -236,11 +238,6 @@ local function SortedButtons(set)
     return list
 end
 
-local function Assign(list, codes)
-    for index = #list, 1, -1 do list[index] = nil end
-    for _, code in ipairs(codes) do table.insert(list, code) end
-end
-
 local function UpdateCapture(binding)
     local style = KeyBind.Style
     local capture = s_Capture
@@ -264,6 +261,7 @@ local function UpdateCapture(binding)
         return KeyBind.Results.TimedOut
     end
 
+    -- del clears only the keys and view only the buttons, there used to be no way to clear a single hotkey
     local deleteDown = Input.KeyDown(Input.VK.Delete)
     local viewDown = Input.ButtonDown(Input.Button.Back)
     if deleteDown then capture.Clear = 1 end
@@ -274,9 +272,9 @@ local function UpdateCapture(binding)
 
         local result = KeyBind.Results.ClearedKeys
         if capture.Clear == 1 then
-            Assign(binding.Keys, {})
+            Binding.Assign(binding.Keys, {})
         else
-            Assign(binding.Buttons, {})
+            Binding.Assign(binding.Buttons, {})
             result = KeyBind.Results.ClearedButtons
         end
 
@@ -288,8 +286,8 @@ local function UpdateCapture(binding)
 
     local anyDown = AnyHeldDown(down)
     if capture.WasAnyDown and not anyDown then
-        if next(capture.HeldKeys) then Assign(binding.Keys, SortedKeys(capture.HeldKeys)) end
-        if next(capture.HeldButtons) then Assign(binding.Buttons, SortedButtons(capture.HeldButtons)) end
+        if next(capture.HeldKeys) then Binding.Assign(binding.Keys, SortedKeys(capture.HeldKeys)) end
+        if next(capture.HeldButtons) then Binding.Assign(binding.Buttons, SortedButtons(capture.HeldButtons)) end
 
         StopCapture()
         return KeyBind.Results.Bound

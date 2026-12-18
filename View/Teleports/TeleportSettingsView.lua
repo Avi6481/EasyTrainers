@@ -2,6 +2,7 @@ local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local Teleports = require("Features/Teleports/Teleports")
+local Rows = require("View/Rows")
 
 local TeleportSettingsView = {}
 
@@ -10,12 +11,12 @@ local MAX_NAME = 40
 local s_SafeLanding = Ref.Field(Teleports, "SafeLanding")
 local s_ShowUndiscovered = Ref.Field(Teleports, "ShowUndiscovered")
 local s_AutoWaypoint = Ref.Field(Teleports, "AutoWaypoint")
-local s_AutoObjective = Ref.Field(Teleports, "AutoObjective")
+local s_AutoObjective = Ref.New(function() return Teleports.AutoObjective end, Teleports.SetAutoObjective)
 local s_ForwardDistance = Ref.Field(Teleports, "ForwardDistance")
+local s_FastTravelWait = Ref.Field(Teleports, "FastTravelWait")
 local s_SortBy = Ref.Choice(Teleports, "SortBy", Teleports.Sorts)
 local s_ShowDistance = Ref.Field(Teleports, "ShowDistance")
 local s_ShowPanel = Ref.Field(Teleports, "ShowPanel")
-local s_ShowMap = Ref.Field(Teleports, "ShowMap")
 local s_Spots = setmetatable({}, { __mode = "k" })
 local s_SortItems = nil
 local s_DistrictSource = nil
@@ -28,11 +29,7 @@ local s_Area = nil
 local function SortItems()
     if s_SortItems then return s_SortItems end
 
-    s_SortItems = {}
-    for index, sort in ipairs(Teleports.Sorts) do
-        local key = "teleports.sorts." .. sort:lower()
-        s_SortItems[index] = { Label = L(key .. ".label"), Tip = L(key .. ".tip") }
-    end
+    s_SortItems = Rows.Choices(Teleports.Sorts, "teleports.sorts.", { Lower = true, Tips = true })
     return s_SortItems
 end
 
@@ -76,11 +73,6 @@ local function CategoryItems(entry, spot)
     return entry.CategoryItems
 end
 
-local function Toggle(key, ref)
-    Widgets.Toggle(L(key .. ".label"), ref)
-    Widgets.Tip(L(key .. ".tip"))
-end
-
 local function SpotView(spot)
     Teleports.Watch()
 
@@ -90,8 +82,7 @@ local function SpotView(spot)
     Widgets.Tip(L("teleports.spot.name.tip"))
 
     local categories = CategoryItems(entry, spot)
-    Widgets.Dropdown(L("teleports.spot.category.label"), entry.Category, categories)
-    Widgets.Tip(L("teleports.spot.category.tip"))
+    Rows.Dropdown("teleports.spot.category", entry.Category, categories)
 
     if Widgets.Button(L("teleports.spot.teleport.label")) then Teleports.To(spot) end
     Widgets.Tip(L("teleports.spot.teleport.tip"))
@@ -118,20 +109,16 @@ end
 
 local function List()
     Widgets.Break(L("teleports.list"))
-    Widgets.Dropdown(L("teleports.sortby.label"), s_SortBy, SortItems())
-    Widgets.Tip(L("teleports.sortby.tip"))
+    Rows.Dropdown("teleports.sortby", s_SortBy, SortItems())
     local districts = DistrictItems()
-    Widgets.Dropdown(L("teleports.district.label"), s_District, districts)
-    Widgets.Tip(L("teleports.district.tip"))
+    Rows.Dropdown("teleports.district", s_District, districts)
     local areas = AreaItems()
-    Widgets.Dropdown(L("teleports.area.label"), s_Area, areas)
-    Widgets.Tip(L("teleports.area.tip"))
-    Toggle("teleports.showdistance", s_ShowDistance)
-    Toggle("teleports.showundiscovered", s_ShowUndiscovered)
+    Rows.Dropdown("teleports.area", s_Area, areas)
+    Rows.Toggle("teleports.showdistance", s_ShowDistance)
+    Rows.Toggle("teleports.showundiscovered", s_ShowUndiscovered)
 
     Widgets.Break(L("teleports.panel"))
-    Toggle("teleports.showpanel", s_ShowPanel)
-    Toggle("teleports.showmap", s_ShowMap)
+    Rows.Toggle("teleports.showpanel", s_ShowPanel)
 end
 
 local function Saved()
@@ -140,6 +127,7 @@ local function Saved()
         Widgets.ValueRow(L("teleports.custom.none"), "")
         return
     end
+    Rows.Button("teleports.custom.deleteall", Teleports.DeleteAll, true)
     for _, spot in ipairs(Teleports.Custom) do
         Widgets.SubmenuButton(spot.Name, SpotMenu(spot))
         Widgets.Tip(L("teleports.custom.edittip"))
@@ -151,15 +139,16 @@ local function View()
 
     if Widgets.NumberActionFloat(L("teleports.forward.label"), s_ForwardDistance, 1, 100, 1, "%.0f m") then Teleports.Forward() end
     Widgets.Tip(L("teleports.forward.tip"))
-    Toggle("teleports.autowaypoint", s_AutoWaypoint)
-    Toggle("teleports.autoobjective", s_AutoObjective)
-    Toggle("teleports.safelanding", s_SafeLanding)
+    Rows.Button("teleports.up", Teleports.Up)
+    Rows.Toggle("teleports.autowaypoint", s_AutoWaypoint)
+    Rows.Toggle("teleports.autoobjective", s_AutoObjective)
+    Rows.Toggle("teleports.safelanding", s_SafeLanding)
+    Rows.SliderInt("teleports.ftwait", s_FastTravelWait, 0, 20, 1, "%d s")
     List()
     Saved()
 
     Widgets.Break(L("teleports.debug"))
-    if Widgets.Button(L("teleports.capture.label")) then Teleports.Capture() end
-    Widgets.Tip(L("teleports.capture.tip"))
+    Rows.Button("teleports.capture", Teleports.Capture)
 end
 
 TeleportSettingsView.Menu = Submenu.Create("teleports.settings.label", View)

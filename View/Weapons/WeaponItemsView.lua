@@ -1,6 +1,9 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
+local List = require("Utils/List")
+local Math = require("Utils/Math")
 local Weapons = require("Features/Weapons/Weapons")
 local Catalog = require("Features/Weapons/Catalog")
 local Arsenal = require("Features/Weapons/Arsenal")
@@ -11,10 +14,7 @@ local WeaponItemsView = {}
 local MIN_QUANTITY = 1
 local SORTS = { "name", "tierhigh", "tierlow", "owned" }
 
-local function ByName(first, second)
-    if first.Order ~= second.Order then return first.Order < second.Order end
-    return first.Id < second.Id
-end
+local ByName = List.ByOrderId
 
 local SORTERS = {
     name = ByName,
@@ -40,6 +40,14 @@ local s_Sort = { Index = 1 }
 local s_SortRef = Ref.Field(s_Sort, "Index")
 local s_ActionRef = Ref.Choice(Arsenal, "Action", Arsenal.ACTIONS)
 local s_QuantityRef = Ref.Field(Arsenal, "Quantity")
+local s_EmptyModsRef = Ref.Field(Arsenal, "EmptyMods")
+local s_GiveTierRef = Ref.New(function()
+    local tier = Arsenal.Tier()
+    if tier < 0 then return 1 end
+    return Arsenal.MAX_TIER + 2 - tier
+end, function(index)
+    Arsenal.GiveTier = index <= 1 and -1 or (Arsenal.MAX_TIER + 2 - index)
+end)
 local s_Search = { Query = "" }
 local s_SearchRef = Ref.Field(s_Search, "Query")
 local s_Items = {}
@@ -74,8 +82,7 @@ local function Loading()
         Fresh()
         return false
     end
-    Widgets.ValueRow(L("weapons.items.loading.label"), "")
-    Widgets.Tip(L("weapons.items.loading.tip"))
+    Rows.Empty("weapons.items.loading")
     return true
 end
 
@@ -128,7 +135,7 @@ end
 local function Visible(page)
     local source = Source(page)
     local tiers = Tiers(page, source)
-    page.Tier = math.max(1, math.min(page.Tier, #tiers))
+    page.Tier = Math.Clamp(page.Tier, 1, #tiers)
     if page.Result and page.ResultTier == page.Tier and page.ResultClass == page.Class and page.ResultSort == s_Sort.Index
         and page.ResultChanges == Arsenal.Changes and page.ResultReady == Arsenal.Ready then
         return page.Result
@@ -157,9 +164,22 @@ local function ActionItems()
 
     s_Items.Action = {
         { Label = L("weapons.items.action.add"), Tip = L("weapons.items.action.addtip") },
-        { Label = L("weapons.items.action.remove"), Tip = L("weapons.items.action.removetip") }
+        { Label = L("weapons.items.action.remove"), Tip = L("weapons.items.action.removetip") },
+        { Label = L("weapons.items.action.drop"), Tip = L("weapons.items.action.droptip") },
+        { Label = L("weapons.items.action.dropmine"), Tip = L("weapons.items.action.dropminetip") }
     }
     return s_Items.Action
+end
+
+local function GiveTierItems()
+    if s_Items.GiveTier then return s_Items.GiveTier end
+
+    local items = { { Label = L("weapons.items.givetier.listed"), Tip = "" } }
+    for tier = Arsenal.MAX_TIER, 0, -1 do
+        table.insert(items, { Label = L("weapons.tiers.t" .. tier), Tip = "" })
+    end
+    s_Items.GiveTier = items
+    return items
 end
 
 local function ClassItems()
@@ -176,8 +196,7 @@ end
 local function SortItems()
     if s_Items.Sort then return s_Items.Sort end
 
-    local items = {}
-    for index, key in ipairs(SORTS) do items[index] = { Label = L("weapons.items.sort." .. key), Tip = "" } end
+    local items = Rows.Choices(SORTS, "weapons.items.sort.")
     s_Items.Sort = items
     return items
 end
@@ -198,11 +217,6 @@ local function Value(owned)
     return text
 end
 
-local function Empty(key)
-    Widgets.ValueRow(L(key .. ".label"), "")
-    Widgets.Tip(L(key .. ".tip"))
-end
-
 local function Row(weapon)
     if Widgets.ValueRow(weapon.Name, Value(Arsenal.Count(weapon)), true) then
         Weapons.Run(function(player) Arsenal.Apply(player, weapon) end)
@@ -212,30 +226,40 @@ local function Row(weapon)
     Widgets.Info(WeaponItemInfo.Get, weapon)
 end
 
-local function Body(page)
-    Widgets.Dropdown(L("weapons.items.action.label"), s_ActionRef, ActionItems())
-    Widgets.Tip(L("weapons.items.action.tip"))
-    Widgets.SliderInt(L("weapons.items.quantity.label"), s_QuantityRef, MIN_QUANTITY, Arsenal.MAX_QUANTITY, 1)
-    Widgets.Tip(L("weapons.items.quantity.tip"))
+local function ApplyAll(weapons)
+    if Arsenal.Action == "Drop" then
+        Rows.Empty("weapons.items.dropnote.new")
+        return
+    end
+    if Arsenal.Action == "DropMine" then
+        Rows.Empty("weapons.items.dropnote.mine")
+        return
+    end
 
-    Widgets.Dropdown(L("weapons.items.tier.label"), page.TierRef, Tiers(page, Source(page)))
-    Widgets.Tip(L("weapons.items.tier.tip"))
-    Widgets.Dropdown(L("weapons.items.class.label"), page.ClassRef, ClassItems())
-    Widgets.Tip(L("weapons.items.class.tip"))
-    Widgets.Dropdown(L("weapons.items.sort.label"), s_SortRef, SortItems())
-    Widgets.Tip(L("weapons.items.sort.tip"))
-
-    local weapons = Visible(page)
     local apply = Arsenal.Removing() and "weapons.items.applyall.remove" or "weapons.items.applyall.add"
     if Widgets.HoldButton(L(apply .. ".label")) then
         Weapons.Run(function(player) Arsenal.ApplyAll(player, weapons) end)
     end
     Widgets.Tip(L(apply .. ".tip"))
+end
+
+local function Body(page)
+    Rows.Dropdown("weapons.items.action", s_ActionRef, ActionItems())
+    Rows.SliderInt("weapons.items.quantity", s_QuantityRef, MIN_QUANTITY, Arsenal.MAX_QUANTITY, 1)
+    Rows.Dropdown("weapons.items.givetier", s_GiveTierRef, GiveTierItems())
+    Rows.Toggle("weapons.items.nomods", s_EmptyModsRef)
+
+    Rows.Dropdown("weapons.items.tier", page.TierRef, Tiers(page, Source(page)))
+    Rows.Dropdown("weapons.items.class", page.ClassRef, ClassItems())
+    Rows.Dropdown("weapons.items.sort", s_SortRef, SortItems())
+
+    local weapons = Visible(page)
+    ApplyAll(weapons)
 
     Values()
     Widgets.Break(page.Heading)
     for _, weapon in ipairs(weapons) do Row(weapon) end
-    if #weapons == 0 then Empty("weapons.items.none") end
+    if #weapons == 0 then Rows.Empty("weapons.items.none") end
 end
 
 local function ListView(page)
@@ -288,7 +312,7 @@ local function TypesView()
         Widgets.SubmenuButton(name, page.Menu, page.Badge)
         Widgets.Tip(page.Tip)
     end
-    if #Catalog.Types == 0 then Empty("weapons.items.none") end
+    if #Catalog.Types == 0 then Rows.Empty("weapons.items.none") end
 end
 
 local s_TypesLink = { Key = "types", Count = function() return #Catalog.Types end }
@@ -364,8 +388,7 @@ local function Loadout()
         if entry or index < Arsenal.SLOTS then LoadoutRow(label, entry) end
     end
 
-    Widgets.ValueRow(L("weapons.items.loadout.owned.label"), Badge(s_OwnedLink) or "")
-    Widgets.Tip(L("weapons.items.loadout.owned.tip"))
+    Rows.Value("weapons.items.loadout.owned", Badge(s_OwnedLink) or "")
     Widgets.Info(WeaponItemInfo.Owned)
 end
 

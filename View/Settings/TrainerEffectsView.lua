@@ -1,7 +1,9 @@
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Text = require("Utils/Text")
 local Hotkeys = require("Features/Hotkeys/Hotkeys")
 local TrainerEffects = require("Features/Settings/TrainerEffects")
+local Doc = require("View/Doc")
 
 local TrainerEffectsView = {}
 
@@ -17,7 +19,6 @@ local INPUTS = {
 local s_Values = setmetatable({}, { __mode = "k" })
 local s_Docs = setmetatable({}, { __mode = "k" })
 local s_Tips = setmetatable({}, { __mode = "k" })
-local s_Counts = {}
 
 local function Value(entry)
     local text = s_Values[entry]
@@ -56,7 +57,7 @@ local function Details(doc, entry)
         table.insert(doc, { Kind = "Heading", Text = L("effects.info.blocked") })
         for _, input in ipairs(INPUTS) do
             local count = entry.Inputs[input.Field]
-            if count > 0 then table.insert(doc, { Kind = "Row", Label = L(input.Key), Value = tostring(count) }) end
+            if count > 0 then Doc.Row(doc, input.Key, count) end
         end
         return
     end
@@ -71,19 +72,15 @@ local function Info(entry)
     if cached then return cached end
 
     local option = entry.Definition and Hotkeys.Name(entry.Definition) or L("hotkeys.info.none")
-    local doc = {
-        { Kind = "Eyebrow", Text = L("effects.title") },
-        { Kind = "Title", Text = entry.Name },
-        { Kind = "Separator" },
-        { Kind = "Row", Label = L("effects.info.target"), Value = L(entry.Target) },
-        { Kind = "Row", Label = L("effects.info.option"), Value = option }
-    }
+    local doc = Doc.New(L("effects.title"), entry.Name)
+    table.insert(doc, { Kind = "Row", Label = L("effects.info.target"), Value = L(entry.Target) })
+    table.insert(doc, { Kind = "Row", Label = L("effects.info.option"), Value = option })
     Details(doc, entry)
 
     local note = "effects.info.turnsoff"
     if TrainerEffects.Returns(entry) then note = "effects.info.mayreturn" end
     if entry.Kind == Kinds.Weather then note = "effects.info.weathernote" end
-    table.insert(doc, { Kind = "Text", Text = L(note), Tone = TrainerEffects.Returns(entry) and "Warn" or "Dim" })
+    Doc.Text(doc, L(note), TrainerEffects.Returns(entry) and "Warn" or "Dim")
 
     s_Docs[entry] = doc
     return doc
@@ -115,8 +112,7 @@ TrainerEffectsView.Menu = Submenu.Create("effects.title", View)
 function TrainerEffectsView.Count()
     local count = #TrainerEffects.List()
     if count == 0 then return nil end
-    if not s_Counts[count] then s_Counts[count] = tostring(count) end
-    return s_Counts[count]
+    return Text.Count(count)
 end
 
 return TrainerEffectsView

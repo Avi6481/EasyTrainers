@@ -9,6 +9,7 @@ local Navigation = require("Navigation/Navigation")
 local HighlightStyle = require("Widgets/Core/HighlightStyle")
 local SubmenuBar = require("Panels/SubmenuBar/SubmenuBar")
 local SheetStyle = require("Panels/Sheet/SheetStyle")
+local Math = require("Utils/Math")
 
 local Sheet = {}
 
@@ -35,7 +36,7 @@ local s_Sheet = {
 
 local function Normalize(item)
     if type(item) ~= "table" then return { Label = tostring(item), Detail = "", Tip = "" } end
-    return { Label = tostring(item.Label or ""), Detail = tostring(item.Detail or ""), Tip = tostring(item.Tip or "") }
+    return { Label = tostring(item.Label or ""), Detail = tostring(item.Detail or ""), Tip = tostring(item.Tip or ""), Group = item.Group }
 end
 
 local function MeasureSheet()
@@ -51,7 +52,7 @@ local function MeasureSheet()
     rect.X = menu.X + margin
     rect.Width = menu.Width - (margin * 2)
 
-    local available = (rect.FooterTop - rect.ContentTop) * math.max(0.2, math.min(1, SheetStyle.MaxHeight))
+    local available = (rect.FooterTop - rect.ContentTop) * Math.Clamp(SheetStyle.MaxHeight, 0.2, 1)
     local listMax = math.max(rect.RowHeight, available - titleHeight - (padding * 2))
     local listFull = #s_Sheet.Items * rect.RowHeight
 
@@ -87,7 +88,7 @@ local function UpdateScroll(rect)
     if current < s_Sheet.FirstVisible then s_Sheet.FirstVisible = current end
     if current >= s_Sheet.FirstVisible + rect.VisibleRows then s_Sheet.FirstVisible = current - rect.VisibleRows + 1 end
 
-    s_Sheet.FirstVisible = math.max(0, math.min(maxFirst, s_Sheet.FirstVisible))
+    s_Sheet.FirstVisible = Math.Clamp(s_Sheet.FirstVisible, 0, maxFirst)
 
     local target = s_Sheet.FirstVisible * rect.RowHeight
     s_Sheet.Scroll, s_Sheet.ScrollVelocity = Animation.SmoothDamp(s_Sheet.Scroll, target, s_Sheet.ScrollVelocity, SheetStyle.SlideTime, State.Time.Delta)
@@ -102,7 +103,7 @@ local function UpdateMouse(rect)
 
     if inList then
         local index = math.floor((mouseY - rect.ListY + s_Sheet.Scroll) / rect.RowHeight) + 1
-        index = math.max(1, math.min(#s_Sheet.Items, index))
+        index = Math.Clamp(index, 1, #s_Sheet.Items)
 
         if Input.MouseMoved() then s_Sheet.Current = index end
 
@@ -127,7 +128,7 @@ function Sheet.OpenSheet(owner, title, items, current)
     s_Sheet.Title = tostring(title or "")
     s_Sheet.Items = normalized
 
-    s_Sheet.Value = math.max(1, math.min(#normalized, math.floor(current or 1)))
+    s_Sheet.Value = Math.Clamp(math.floor(current or 1), 1, #normalized)
     s_Sheet.Current = s_Sheet.Value
     s_Sheet.FirstVisible = 0
     s_Sheet.HighlightPlaced = false
@@ -163,6 +164,23 @@ function Sheet.SheetMove(direction)
     if not s_Sheet.Open or count <= 0 then return end
 
     s_Sheet.Current = ((s_Sheet.Current - 1 + direction) % count) + 1
+end
+
+function Sheet.SheetJump(direction)
+    local items = s_Sheet.Items
+    local count = #items
+    if not s_Sheet.Open or count <= 0 or items[s_Sheet.Current].Group == nil then return false end
+
+    local index = s_Sheet.Current
+    for _ = 1, count do
+        index = ((index - 1 + direction) % count) + 1
+        local previous = items[((index - 2) % count) + 1]
+        if items[index].Group ~= previous.Group then
+            s_Sheet.Current = index
+            return true
+        end
+    end
+    return false
 end
 
 function Sheet.SheetHighlighted(owner)
@@ -274,7 +292,7 @@ function Sheet.Draw()
 
     local menu = State.Menu
     local rect = MeasureSheet()
-    local progress = math.max(0, math.min(1, s_Sheet.Progress))
+    local progress = Math.Clamp(s_Sheet.Progress, 0, 1)
     local areaHeight = rect.FooterTop - rect.ContentTop
 
     Draw.RectFilled(menu.X, rect.ContentTop, menu.Width, areaHeight, Draw.RGBA(0, 0, 0, math.floor(255 * SheetStyle.DimAlpha * progress)))

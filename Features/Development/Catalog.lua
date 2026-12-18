@@ -1,5 +1,6 @@
 local Dev = require("Features/Development/Dev")
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 local GameText = require("Utils/GameText")
 
 local Catalog = {
@@ -23,6 +24,7 @@ local COLUMNS = {
 local Text = GameText.Get
 
 local function Fill(text, ui)
+    -- perk descriptions used to come out without their numbers, the perk's ui data package fills them in
     return GameText.Fill(text, ui, UILocalizationDataPackage.FromNewPerkUIDataPackage)
 end
 
@@ -33,8 +35,8 @@ local function Layout(name)
 end
 
 local function LevelList(record)
-    local ok, list = pcall(function() return record:Levels() end)
-    if ok and type(list) == "table" then return list end
+    local list = Safe.Call(function() return record:Levels() end)
+    if type(list) == "table" then return list end
     return {}
 end
 

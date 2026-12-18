@@ -11,7 +11,7 @@ local function Build()
 end
 
 function AirThrusters.Update(player)
-    StatModifiers.Sync(OWNER, AirThrusters.Enabled, true, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, AirThrusters.Enabled, true, player, Build)
 end
 
 return AirThrusters

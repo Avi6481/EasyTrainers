@@ -15,11 +15,12 @@ end
 
 function HeldStats.Weapon(owners, enabled, build, ranged)
     HeldStats.Hand(owners.Right, enabled, Weapon.Right, build, ranged)
+    -- dual wield options used to reach the right gun only, the left one needs its own modifiers
     HeldStats.Hand(owners.Left, enabled, Weapon.Left, build, ranged)
 end
 
 function HeldStats.Player(owners, enabled, player, build)
-    StatModifiers.Sync(owners.Player, enabled, true, player:GetEntityID(), build)
+    StatModifiers.SyncPlayer(owners.Player, enabled, true, player, build)
 end
 
 return HeldStats

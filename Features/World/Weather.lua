@@ -1,4 +1,5 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 
 local Weather = {
     Freeze = false,
@@ -32,6 +33,7 @@ local PRIORITY = 1
 local s_Locked = nil
 local s_NextCheck = 0
 local s_AllStates = nil
+local s_KnownStates = nil
 
 local function Native()
     return EasyWeather ~= nil and EasyWeather.SetWeather ~= nil
@@ -48,8 +50,14 @@ local function ReadSystem()
 end
 
 local function ReadState()
-    local ok, state = pcall(Native() and ReadNative or ReadSystem)
-    if ok and state then return state end
+    if Native() then
+        local state = Safe.Call(ReadNative)
+        if state and state ~= "" then return state end
+    end
+
+    -- since game 2.51 the native weather read comes back empty, so fall back to the game's own weather system
+    local state = Safe.Call(ReadSystem)
+    if state then return state end
     return ""
 end
 
@@ -102,8 +110,8 @@ end
 local function LoadAllStates()
     if not Native() then return end
 
-    local ok, states = pcall(EasyWeather.GetWeatherStates)
-    if not ok or type(states) ~= "table" or #states == 0 then return end
+    local states = Safe.Call(EasyWeather.GetWeatherStates)
+    if type(states) ~= "table" or #states == 0 then return end
 
     local names = {}
     for _, state in ipairs(states) do
@@ -114,8 +122,19 @@ local function LoadAllStates()
     s_AllStates = names
 end
 
+local function KnownStates()
+    if s_KnownStates then return s_KnownStates end
+
+    local names = {}
+    for _, state in ipairs(Weather.States) do table.insert(names, state.Name) end
+    table.sort(names)
+    s_KnownStates = names
+    return names
+end
+
 function Weather.AllStates()
-    return s_AllStates or {}
+    -- the full state list can't be read since 2.51, so the known states stand in
+    return s_AllStates or KnownStates()
 end
 
 function Weather.Refresh()

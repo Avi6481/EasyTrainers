@@ -12,6 +12,10 @@ local ModifiersHotkeys = {
     Slider("FasterUploads", "modifiers.fasteruploads", Modifiers.FasterUploads, "Percent", "%d%%"),
     Slider("QuickhackSpread", "modifiers.quickhackspread", Modifiers.QuickhackSpread, "Amount", "+%d"),
 
+    Slider("BreachTimer", "modifiers.breachtimer", Modifiers.BreachTimer, "Multiplier", "%.1fx", { Break = "modifiers.breach" }),
+    Slider("BreachBuffer", "modifiers.breachbuffer", Modifiers.BreachBuffer, "Amount", "+%d"),
+    Toggle("ShortDaemons", "modifiers.breachshort", Modifiers.ShortDaemons),
+
     Toggle("HealingCooldown", "modifiers.healing", Modifiers.Cooldowns, "Healing", { Break = "modifiers.cooldowns", Pattern = COOLDOWN }),
     Toggle("GrenadesCooldown", "modifiers.grenades", Modifiers.Cooldowns, "Grenades", { Pattern = COOLDOWN }),
     Toggle("ProjectileLauncherCooldown", "modifiers.projectilelauncher", Modifiers.Cooldowns, "ProjectileLauncher", { Pattern = COOLDOWN }),

@@ -1,9 +1,12 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
 local Items = require("Features/Items/Items")
+local Inventory = require("Utils/Inventory")
 local ItemBrowserView = require("View/Items/ItemBrowserView")
 local EssentialsView = require("View/Items/EssentialsView")
+local OwnedView = require("View/Items/OwnedView")
 
 local ItemsView = {}
 
@@ -11,8 +14,13 @@ local Actions = Items.Actions
 
 local MIN_QUANTITY = 1
 
+local Row = Rows.Prefix("items.")
+
 local s_EddiesRef = Ref.Field(Actions, "Eddies")
 local s_KitRef = Ref.Field(Actions, "KitQuantity")
+local s_DropRef = Ref.Choice(Actions, "DropEddies", Actions.DROP_AMOUNTS)
+local s_DropItems = nil
+local s_DropShown = {}
 
 local KITS = {
     { Key = "components", Action = Actions.GiveAllCraftingComponents },
@@ -23,17 +31,34 @@ local KITS = {
     { Key = "boosters", Action = Actions.GiveBoosters }
 }
 
-local function Link(key, menu, badge)
-    local pressed = Widgets.SubmenuButton(L("items." .. key .. ".label"), menu, badge)
-    Widgets.Tip(L("items." .. key .. ".tip"))
-    return pressed
+local function Links()
+    Row.Link("catalog", ItemBrowserView.CatalogMenu, ItemBrowserView.Badge("catalog"))
+    if Row.Link("owned", ItemBrowserView.OwnedMenu, ItemBrowserView.Badge("owned")) then ItemBrowserView.OpenOwned() end
+    Row.Link("mine", OwnedView.MineMenu)
+    Row.Link("stash", OwnedView.StashMenu)
+    Row.Link("recent", ItemBrowserView.RecentMenu, ItemBrowserView.Badge("recent"))
+    Row.Link("essentials", EssentialsView.Menu)
 end
 
-local function Links()
-    Link("catalog", ItemBrowserView.CatalogMenu, ItemBrowserView.Badge("catalog"))
-    if Link("owned", ItemBrowserView.OwnedMenu, ItemBrowserView.Badge("owned")) then ItemBrowserView.OpenOwned() end
-    Link("recent", ItemBrowserView.RecentMenu, ItemBrowserView.Badge("recent"))
-    Link("essentials", EssentialsView.Menu)
+local function DropItems()
+    if s_DropItems then return s_DropItems end
+
+    s_DropItems = {}
+    for index, amount in ipairs(Actions.DROP_AMOUNTS) do
+        s_DropShown[amount] = Inventory.Comma(amount)
+        s_DropItems[index] = { Label = s_DropShown[amount], Tip = "" }
+    end
+    return s_DropItems
+end
+
+local function DropEddies()
+    Rows.Dropdown("items.dropamount", s_DropRef, DropItems())
+
+    local amount = Actions.DropAmount()
+    if Widgets.ValueRow(L("items.dropeddies.label"), s_DropShown[amount] or "", true) then
+        Items.Run(function(player) Actions.DropMoney(player, amount) end)
+    end
+    Widgets.Tip(L("items.dropeddies.tip"))
 end
 
 local function QuickAdd()
@@ -44,9 +69,9 @@ local function QuickAdd()
         Items.Run(function() Actions.AddEddies(amount) end)
     end
     Widgets.Tip(L("items.eddies.tip"))
+    DropEddies()
 
-    Widgets.SliderInt(L("items.kits.quantity.label"), s_KitRef, MIN_QUANTITY, Actions.MAX_QUANTITY, 1)
-    Widgets.Tip(L("items.kits.quantity.tip"))
+    Rows.SliderInt("items.kits.quantity", s_KitRef, MIN_QUANTITY, Actions.MAX_QUANTITY, 1)
 
     local amount = Actions.KitQuantity
     for _, entry in ipairs(KITS) do EssentialsView.Kit(entry, amount) end
@@ -59,8 +84,7 @@ end
 
 local function Database()
     Widgets.Break(L("items.database.title"))
-    if Widgets.Button(L("items.database.reload.label")) then Items.Catalog.Reload() end
-    Widgets.Tip(L("items.database.reload.tip"))
+    Rows.Button("items.database.reload", Items.Catalog.Reload)
 end
 
 local function View()

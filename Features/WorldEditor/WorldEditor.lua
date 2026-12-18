@@ -1,5 +1,7 @@
-local Logger = require("Core/Logger")
+local Group = require("Core/Group")
 local InputBlock = require("Core/InputBlock")
+local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 local State = require("Core/State")
 local Landing = require("Utils/Landing")
 local Notify = require("Utils/Notify")
@@ -7,7 +9,6 @@ local Vehicle = require("Utils/Vehicle")
 local NoClip = require("Features/Self/NoClip")
 local Timers = require("Features/WorldEditor/Timers")
 local Controls = require("Features/WorldEditor/Controls")
-local Entities = require("Features/WorldEditor/Entities")
 local FreeCam = require("Features/WorldEditor/FreeCam")
 local Inspector = require("Features/WorldEditor/Inspector")
 local Picker = require("Features/WorldEditor/Picker")
@@ -37,48 +38,27 @@ local WATCH_TIME = 1
 local MAX_DELTA = 0.1
 local LANDING_GRACE = 3
 
+local Try = Safe.Tracker()
+
 local s_Active = false
 local s_Adopted = false
 local s_Started = false
-local s_Queue = {}
-local s_WatchUntil = 0
-local s_LastClock = nil
+local s_Queue = Group.Queue("World editor action", Try)
+local s_Watch = Group.Watch(WATCH_TIME)
+local s_Clock = Group.Clock(MAX_DELTA)
 local s_LandingUntil = 0
 local s_CatalogQueued = false
-local s_Failed = {}
-
-local Safe = Entities.Safe
-
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
-
-local function Delta()
-    local now = os.clock()
-    local delta = s_LastClock and math.min(MAX_DELTA, now - s_LastClock) or 0
-    s_LastClock = now
-    return delta
-end
 
 function WorldEditor.Watch()
-    s_WatchUntil = os.clock() + WATCH_TIME
+    s_Watch:Touch()
 end
 
 function WorldEditor.Watching()
-    return os.clock() < s_WatchUntil
+    return s_Watch:Active()
 end
 
 function WorldEditor.Run(action)
-    table.insert(s_Queue, action)
-end
-
-function WorldEditor.IsActive()
-    return s_Active
+    s_Queue:Add(action)
 end
 
 function WorldEditor.LoadCatalog()
@@ -93,16 +73,13 @@ local function Hold(active)
         InputBlock.Release(OWNER)
         return
     end
+    -- 2.3 put restriction effects on v while the editor was open and a save could keep them,
+    -- now only the keys the editor uses are blocked
     InputBlock.Hold(OWNER, Controls.BlockSpec(ContextMenu.IsOpen()))
 end
 
-local function IsMounted(player)
-    local ok, vehicle = pcall(Game.GetMountedVehicle, player)
-    return ok and vehicle ~= nil
-end
-
 local function Start(player)
-    if IsMounted(player) then
+    if Vehicle.SafeMounted(player) ~= nil then
         Notify.Warning(L("notify.worldeditor.leavevehicle"))
         return false
     end
@@ -173,7 +150,7 @@ function WorldEditor.GetIn(vehicle)
     if not player then return end
     WorldEditor.Enabled = false
     Stop()
-    local mounted = Safe(function() return Vehicle.Mount(player, vehicle) end)
+    local mounted = Safe.Call(function() return Vehicle.Mount(player, vehicle) end)
     if not mounted then Notify.Warning(L("notify.worldeditor.getin.failed")) end
 end
 
@@ -273,12 +250,6 @@ local function Watched()
     Scene.Refresh()
 end
 
-local function RunQueue(player)
-    local queue = s_Queue
-    s_Queue = {}
-    for _, action in ipairs(queue) do Try("World editor action", action, player) end
-end
-
 function WorldEditor.Bind(store)
     store:Bind("WorldEditor.Controls", Controls, { "Binds" })
     store:Bind("WorldEditor.Camera", FreeCam, {
@@ -327,6 +298,7 @@ function WorldEditor.Initialize()
     end)
 
     Observe("PlayerPuppet", "OnAction", function(_, action) Try("World editor look", FreeCam.HandleAction, action) end)
+    -- aim zoom used to be stopped with the no zooming restriction too, this stops it without putting anything on v
     Override("ZoomLevelBaseDecisions", "ToZoomLevelAim", function(_, stateContext, scriptInterface, wrapped)
         if s_Active then return false end
         return wrapped(stateContext, scriptInterface)
@@ -334,7 +306,7 @@ function WorldEditor.Initialize()
 end
 
 function WorldEditor.Update(player)
-    local delta = Delta()
+    local delta = s_Clock:Tick()
     Try("World editor controls", Controls.Update)
     Try("World editor timers", Timers.Update)
 
@@ -343,7 +315,7 @@ function WorldEditor.Update(player)
         Try("World editor adopt", AdoptTracked)
         Try("World editor rebase", History.Rebase)
     end
-    if #s_Queue > 0 then RunQueue(player) end
+    s_Queue:Flush(player)
 
     Try("Prop spawner", PropSpawner.Tick, delta)
     Try("World editor layout", Layout.Tick)
@@ -371,12 +343,12 @@ local function Forget()
     Player.Forget()
     GameHud.Forget()
     Hud.Clear()
-    if EasyWorldEditor then Safe(function() EasyWorldEditor.ResetSession() end) end
+    if EasyWorldEditor then Safe.Call(function() EasyWorldEditor.ResetSession() end) end
     s_Adopted = false
 end
 
 function WorldEditor.Reset()
-    s_Queue = {}
+    s_Queue:Clear()
     s_CatalogQueued = false
     WorldEditor.Enabled = false
     Try("World editor game HUD", GameHud.SetHidden, false)
@@ -391,7 +363,7 @@ function WorldEditor.Reset()
 end
 
 function WorldEditor.Shutdown()
-    s_Queue = {}
+    s_Queue:Clear()
     s_CatalogQueued = false
     WorldEditor.Enabled = false
     Try("World editor stop", Stop, 0)
@@ -407,7 +379,7 @@ function WorldEditor.Shutdown()
 end
 
 function WorldEditor.Draw()
-    Hud.Draw()
+    Try("World editor HUD", Hud.Draw)
 end
 
 return WorldEditor

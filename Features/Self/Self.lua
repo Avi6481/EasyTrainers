@@ -1,4 +1,5 @@
-local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
+local Group = require("Core/Group")
 local Police = require("Utils/Police")
 local StatModifiers = require("Utils/StatModifiers")
 
@@ -26,6 +27,7 @@ Self.NoFallDamage = require("Features/Self/NoFallDamage")
 Self.Armor = require("Features/Self/Armor")
 Self.Quicksilver = require("Features/Self/Quicksilver")
 Self.RefillRam = require("Features/Self/RefillRam")
+Self.JohnnyArm = require("Features/Self/JohnnyArm")
 Self.LegacyCleanup = require("Features/Self/LegacyCleanup")
 
 local FEATURES = {
@@ -40,7 +42,7 @@ local FEATURES = {
     { "RunSpeed", Self.RunSpeed, { "Enabled", "Multiplier" } },
     { "JumpHeight", Self.JumpHeight, { "Enabled", "Multiplier" } },
     { "InfiniteJumps", Self.InfiniteJumps, { "Enabled" } },
-    { "NoClip", Self.NoClip, { "Speed", "Boost", "FollowCamera", "Controls" } },
+    { "NoClip", Self.NoClip, { "Speed", "Boost", "FollowCamera", "KeepWeapon", "Controls" } },
     { "NeverWanted", Self.NeverWanted, { "Enabled" } },
     { "WantedLevel", Self.WantedLevel, { "Hold", "Level" } },
     { "FullRestore", Self.FullRestore, {} },
@@ -51,49 +53,36 @@ local FEATURES = {
     { "Armor", Self.Armor, { "Enabled", "Amount" } },
     { "Quicksilver", Self.Quicksilver, { "Enabled" } },
     { "RefillRam", Self.RefillRam, { "Enabled" } },
+    { "JohnnyArm", Self.JohnnyArm, {} },
     { "LegacyCleanup", Self.LegacyCleanup, {} }
 }
 
-local s_Failed = {}
-
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
-
-local function Each(stage, ...)
-    for _, entry in ipairs(FEATURES) do
-        local callback = entry[2][stage]
-        if callback then Try(entry[1], callback, ...) end
-    end
-end
+local Try = Safe.Tracker()
 
 function Self.Bind(store)
-    for _, entry in ipairs(FEATURES) do
-        if #entry[3] > 0 then store:Bind("Self." .. entry[1], entry[2], entry[3]) end
-    end
+    Group.Bind(store, "Self", FEATURES)
 end
 
 function Self.Initialize()
-    Each("Initialize")
+    Group.Each(FEATURES, Try, "Initialize")
 end
 
 function Self.Update(player)
-    Each("Update", player)
+    Group.Each(FEATURES, Try, "Update", player)
+end
+
+function Self.Draw()
+    Group.Each(FEATURES, Try, "Draw")
 end
 
 function Self.Reset()
-    Each("Reset")
+    Group.Each(FEATURES, Try, "Reset")
     StatModifiers.RemoveAll()
     Police.Forget()
 end
 
 function Self.Shutdown(player)
-    Each("Shutdown", player)
+    Group.Each(FEATURES, Try, "Shutdown", player)
     StatModifiers.RemoveAll()
 end
 

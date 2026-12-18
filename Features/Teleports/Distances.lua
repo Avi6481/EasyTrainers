@@ -1,3 +1,5 @@
+local Math = require("Utils/Math")
+
 local Distances = {
     Version = 0
 }
@@ -10,7 +12,7 @@ local s_LastX = nil
 local s_LastY = nil
 local s_LastZ = nil
 
-local function Format(distance)
+function Distances.Format(distance)
     if distance >= 1000 then return string.format("%.1f km", distance / 1000) end
     return string.format("%d m", math.floor(distance))
 end
@@ -23,8 +25,7 @@ end
 
 local function Measure(list, x, y, z)
     for _, item in ipairs(list) do
-        local dx, dy, dz = item.X - x, item.Y - y, item.Z - z
-        s_Values[item] = math.sqrt((dx * dx) + (dy * dy) + (dz * dz))
+        s_Values[item] = Math.Length(item.X - x, item.Y - y, item.Z - z)
     end
 end
 
@@ -47,7 +48,7 @@ function Distances.Text(item)
     local cached = s_Texts[item]
     if cached and math.abs(cached.Distance - distance) < 1 then return cached.Text end
 
-    local text = Format(distance)
+    local text = Distances.Format(distance)
     if item.Tag then text = item.Tag .. "  " .. text end
     s_Texts[item] = { Distance = distance, Text = text }
     return text

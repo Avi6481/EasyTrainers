@@ -1,13 +1,14 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
 local Input = require("Core/Input")
-local Logger = require("Core/Logger")
 local InputBlock = require("Core/InputBlock")
+local Safe = require("Core/Safe")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Menu = require("Style/Menu")
 local Scale = require("Style/Scale")
+local Theme = require("Style/Theme")
 local Navigation = require("Navigation/Navigation")
 local Submenu = require("Navigation/Submenu")
 local Settings = require("Features/Settings/Settings")
@@ -21,8 +22,8 @@ local Resize = require("Panels/Resize/Resize")
 local Sheet = require("Panels/Sheet/Sheet")
 local ControlsHud = require("Panels/ControlsHud/ControlsHud")
 local TipBox = require("Panels/TipBox/TipBox")
-local Speedometer = require("Features/Vehicles/Speedometer")
-local WorldEditor = require("Features/WorldEditor/WorldEditor")
+local Features = require("Features/Features")
+local WorldFx = require("Utils/WorldFx")
 local Notification = require("Panels/Notification/Notification")
 local Welcome = require("Panels/Welcome/Welcome")
 local InfoPanel = require("Panels/InfoPanel/InfoPanel")
@@ -32,16 +33,8 @@ local BindPopup = require("Panels/BindPopup/BindPopup")
 local Render = {}
 
 local s_Alpha = 0
-local s_Failed = {}
 
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
+local Try = Safe.Tracker()
 
 function Render.Initialize(root)
     Navigation.Initialize()
@@ -105,12 +98,15 @@ end
 
 local function DrawWindow()
     local menu = State.Menu
+    local jitterX, jitterY = Theme.Jitter()
+    menu.X, menu.Y = menu.X + jitterX, menu.Y + jitterY
 
     if Draw.BeginWindow("##EasyTrainerMenu", menu.X, menu.Y, menu.Width, menu.Height) then
         Try("Menu", DrawFrame)
     end
 
     Draw.EndWindow()
+    menu.X, menu.Y = menu.X - jitterX, menu.Y - jitterY
 end
 
 local function UpdateMenu()
@@ -139,8 +135,8 @@ function Render.Draw(delta)
     Settings.Update(delta)
 
     s_Alpha = Animation.Animate(s_Alpha, State.Menu.Open and 1 or 0, Menu.FadeSpeed, delta)
-    Try("Speedometer", Speedometer.Draw)
-    Try("World editor HUD", WorldEditor.Draw)
+    Try("Features", Features.Draw)
+    Try("World effects", WorldFx.Draw)
     Try("Notifications", Notification.Draw)
     Try("Welcome", Welcome.Draw)
     if not State.Menu.Open and s_Alpha < 0.01 then return end

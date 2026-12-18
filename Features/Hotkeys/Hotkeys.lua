@@ -1,15 +1,20 @@
+local Binding = require("Core/Binding")
 local Input = require("Core/Input")
 local InputBlock = require("Core/InputBlock")
 local Language = require("Core/Language")
-local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 local Session = require("Core/Session")
 local State = require("Core/State")
+local Hud = require("Utils/Hud")
 local Notify = require("Utils/Notify")
+local Player = require("Utils/Player")
 local Navigation = require("Navigation/Navigation")
 local KeyBind = require("Widgets/KeyBind/KeyBind")
 local Define = require("Features/Hotkeys/Define")
+local Fly = require("Features/Vehicles/Fly/Fly")
 
 local Hotkeys = {
+    Enabled = true,
     Bindings = {}
 }
 
@@ -24,11 +29,14 @@ Hotkeys.Categories = {
     { Id = "Items", Title = "mainmenu.items", List = require("Features/Hotkeys/ItemsHotkeys") },
     { Id = "Time", Title = "mainmenu.time", List = require("Features/Hotkeys/TimeHotkeys") },
     { Id = "Weather", Title = "mainmenu.weather", List = require("Features/Hotkeys/WeatherHotkeys") },
-    { Id = "WorldEditor", Title = "mainmenu.worldeditor", List = require("Features/Hotkeys/WorldEditorHotkeys") }
+    { Id = "Misc", Title = "mainmenu.misc", List = require("Features/Hotkeys/MiscHotkeys") },
+    { Id = "WorldEditor", Title = "mainmenu.worldeditor", List = require("Features/Hotkeys/WorldEditorHotkeys") },
+    { Id = "Debug", Title = "settings.debug", List = require("Features/Debug/DebugHotkeys") }
 }
 
 local WINDOW = 0.5
 local MAX_CODE = 0xFFFFF
+local SCENE_TIER = 1
 
 local s_All = {}
 local s_Ids = {}
@@ -38,7 +46,6 @@ local s_Version = 0
 local s_BoundVersion = -1
 local s_Bound = {}
 local s_BoundIn = {}
-local s_Failed = {}
 local s_Labels = {}
 local s_LabelsCode = nil
 
@@ -52,14 +59,7 @@ for _, category in ipairs(Hotkeys.Categories) do
     end
 end
 
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
+local Try = Safe.Tracker()
 
 local function Clean(codes)
     local list, seen = {}, {}
@@ -71,15 +71,6 @@ local function Clean(codes)
         end
     end
     return list
-end
-
-local function Assign(list, codes)
-    for index = #list, 1, -1 do list[index] = nil end
-    for _, code in ipairs(codes) do table.insert(list, code) end
-end
-
-local function Empty(binding)
-    return #binding.Keys == 0 and #binding.Buttons == 0
 end
 
 function Hotkeys.Fill()
@@ -166,7 +157,7 @@ end
 
 function Hotkeys.Binding(definition)
     local binding = Hotkeys.Bindings[definition.Id]
-    if type(binding) ~= "table" or type(binding.Keys) ~= "table" or type(binding.Buttons) ~= "table" then
+    if not Binding.Valid(binding) then
         binding = { Keys = {}, Buttons = {} }
         Hotkeys.Bindings[definition.Id] = binding
     end
@@ -191,7 +182,7 @@ local function Rebuild()
     s_BoundIn = {}
 
     for _, definition in ipairs(s_All) do
-        if not Empty(Hotkeys.Binding(definition)) then
+        if not Binding.Empty(Hotkeys.Binding(definition)) then
             table.insert(s_Bound, definition)
             s_BoundIn[definition.Category] = (s_BoundIn[definition.Category] or 0) + 1
         end
@@ -280,7 +271,7 @@ function Hotkeys.Changed(definition)
     s_Version = s_Version + 1
 
     local binding = Hotkeys.Binding(definition)
-    if Empty(binding) then
+    if Binding.Empty(binding) then
         Notify.Info(tip("notify.hotkeys.cleared", { name = Hotkeys.Name(definition) }))
         return
     end
@@ -292,7 +283,7 @@ end
 function Hotkeys.MenuChanged()
     local binding = State.Hotkeys.ToggleMenu
     local keys = KeyBind.FormatBinding(State.ToggleBinding())
-    if type(binding) ~= "table" or Empty(binding) then
+    if type(binding) ~= "table" or Binding.Empty(binding) then
         Notify.Info(tip("notify.hotkeys.menudefault", { keys = keys }))
         return
     end
@@ -303,10 +294,10 @@ function Hotkeys.ClearAll()
     local count = 0
     for _, definition in ipairs(s_All) do
         local binding = Hotkeys.Binding(definition)
-        if not Empty(binding) then
+        if not Binding.Empty(binding) then
             count = count + 1
-            Assign(binding.Keys, {})
-            Assign(binding.Buttons, {})
+            Binding.Assign(binding.Keys, {})
+            Binding.Assign(binding.Buttons, {})
         end
     end
     s_Version = s_Version + 1
@@ -318,27 +309,26 @@ function Hotkeys.ClearAll()
     Notify.Success(tip("notify.hotkeys.clearedall", { count = count }))
 end
 
-local function Combo(codes, down, pressed)
-    if #codes == 0 then return false, false end
-
-    local fresh = false
-    for _, code in ipairs(codes) do
-        if not down(code) then return false, false end
-        if pressed(code) then fresh = true end
-    end
-    return true, fresh
-end
-
 local function Side(codes, down, pressed, isMenu, menuOpen)
-    local held, fresh = Combo(codes, down, pressed)
+    local held, fresh = Binding.Combo(codes, down, pressed)
     if not held then return false, false end
     if menuOpen and All(codes, isMenu) then return false, false end
     return fresh, menuOpen and Any(codes, isMenu)
 end
 
 local function Blocked()
-    if not Session.IsLoaded() or State.OverlayOpen or State.Menu.Typing then return true end
+    if not Hotkeys.Enabled or not Session.IsLoaded() or State.OverlayOpen or State.Menu.Typing then return true end
     return KeyBind.IsCapturing() or not Input.IsAvailable()
+end
+
+local function Paused()
+    return Safe.Call(function() return Game.GetTimeSystem():IsPausedState() end) == true
+end
+
+-- hotkeys used to fire in dialogue, scenes, menus and pauses and could eat a choice button
+local function Waiting()
+    if Hud.InMenu() or Paused() then return true end
+    return Player.SceneTier(Game.GetPlayer()) > SCENE_TIER
 end
 
 function Hotkeys.Detect()
@@ -348,17 +338,26 @@ function Hotkeys.Detect()
     local menuOpen = State.Menu.Open
     local now = State.Time.Time
     local suppress = false
+    local fresh = nil
 
     for _, definition in ipairs(s_All) do
         local binding = Hotkeys.Binding(definition)
         local keyFresh, keyMenu = Side(binding.Keys, Input.KeyDown, Input.KeyPressed, InputBlock.IsMenuKey, menuOpen)
         local buttonFresh, buttonMenu = Side(binding.Buttons, Input.ButtonDown, Input.ButtonPressed, InputBlock.IsMenuButton, menuOpen)
+        -- a hotkey made only of fly keys would go off on every turn or climb, so it waits while flying
+        if keyFresh and Fly.Keeps(definition, binding.Keys, true) then keyFresh = false end
+        if buttonFresh and Fly.Keeps(definition, binding.Buttons, false) then buttonFresh = false end
 
         if keyMenu or buttonMenu then suppress = true end
-        if keyFresh or buttonFresh then table.insert(s_Pending, { Definition = definition, At = now }) end
+        if keyFresh or buttonFresh then
+            fresh = fresh or {}
+            table.insert(fresh, definition)
+        end
     end
 
     if suppress then Navigation.Suppress() end
+    if not fresh or Waiting() then return end
+    for _, definition in ipairs(fresh) do table.insert(s_Pending, { Definition = definition, At = now }) end
 end
 
 local function Announce(definition, on)
@@ -389,6 +388,10 @@ end
 
 function Hotkeys.Update()
     if #s_Pending == 0 then return end
+    if not Hotkeys.Enabled then
+        s_Pending = {}
+        return
+    end
 
     local pending = s_Pending
     s_Pending = {}

@@ -1,4 +1,5 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 
 local Dependencies = {}
 
@@ -7,11 +8,8 @@ local s_Redscript = false
 local s_InputHandler = false
 
 local function ScriptsLoaded()
-    local ok, class = pcall(function() return EasyInputScripts end)
-    if ok and class ~= nil then return true end
-
-    local created, object = pcall(NewObject, "EasyInputScripts")
-    return created and object ~= nil
+    if Safe.Call(function() return EasyInputScripts end) ~= nil then return true end
+    return Safe.Call(NewObject, "EasyInputScripts") ~= nil
 end
 
 function Dependencies.Check()

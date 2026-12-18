@@ -1,6 +1,7 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
 local Self = require("Features/Self/Self")
 local NoClipView = require("View/Self/NoClipView")
 
@@ -29,56 +30,37 @@ local s_Armor = Ref.Field(Self.Armor, "Amount")
 local s_ArmorOn = Ref.Field(Self.Armor, "Enabled")
 local s_Quicksilver = Ref.Field(Self.Quicksilver, "Enabled")
 local s_RefillRam = Ref.Field(Self.RefillRam, "Enabled")
-
-local function Toggle(key, ref)
-    Widgets.Toggle(L(key .. ".label"), ref)
-    Widgets.Tip(L(key .. ".tip"))
-end
-
-local function Button(key, action)
-    if Widgets.Button(L(key .. ".label")) then action() end
-    Widgets.Tip(L(key .. ".tip"))
-end
-
-local function SliderFloat(key, ref, min, max, step, format, enabled)
-    Widgets.SliderFloat(L(key .. ".label"), ref, min, max, step, format, enabled)
-    Widgets.Tip(L(key .. ".tip"))
-end
-
-local function SliderInt(key, ref, min, max, step, format, enabled)
-    Widgets.SliderInt(L(key .. ".label"), ref, min, max, step, format, enabled)
-    Widgets.Tip(L(key .. ".tip"))
-end
+local s_JohnnyArm = Ref.Field(Self.JohnnyArm, "Enabled")
 
 local function View()
     Widgets.SubmenuButton(L("noclip.title"), NoClipView.Menu)
     Widgets.Tip(L("noclip.tip"))
 
-    Toggle("self.godmode", s_GodMode)
-    Toggle("self.undetectable", s_Undetectable)
-    Toggle("self.invisibility", s_Invisibility)
-    Toggle("self.lowtrace", s_LowTrace)
-    Button("self.loseenemies", Self.LoseEnemies.Request)
-    Toggle("self.infinitestamina", s_InfiniteStamina)
-    Toggle("self.infiniteoxygen", s_InfiniteOxygen)
+    Rows.Toggle("self.godmode", s_GodMode)
+    Rows.Toggle("self.undetectable", s_Undetectable)
+    Rows.Toggle("self.invisibility", s_Invisibility)
+    Rows.Toggle("self.lowtrace", s_LowTrace)
+    Rows.Button("self.loseenemies", Self.LoseEnemies.Request)
+    Rows.Toggle("self.infinitestamina", s_InfiniteStamina)
+    Rows.Toggle("self.infiniteoxygen", s_InfiniteOxygen)
 
     Widgets.Break(L("self.movement"))
-    SliderFloat("self.superspeed", s_SuperSpeed, 1.5, 5, 0.5, "%.1fx", s_SuperSpeedOn)
-    SliderFloat("self.runspeed", s_RunSpeed, 1, 5, 0.5, "%.1fx", s_RunSpeedOn)
-    SliderFloat("self.jumpheight", s_JumpHeight, 1, 10, 0.5, "%.1fx", s_JumpHeightOn)
-    Toggle("self.infinitejumps", s_InfiniteJumps)
+    Rows.SliderFloat("self.superspeed", s_SuperSpeed, 1.5, 20, 0.5, "%.1fx", s_SuperSpeedOn)
+    Rows.SliderFloat("self.runspeed", s_RunSpeed, 1, 50, 0.5, "%.1fx", s_RunSpeedOn)
+    Rows.SliderFloat("self.jumpheight", s_JumpHeight, 1, 100, 0.5, "%.1fx", s_JumpHeightOn)
+    Rows.Toggle("self.infinitejumps", s_InfiniteJumps)
 
     Widgets.Break(L("self.wanted"))
-    Toggle("self.neverwanted", s_NeverWanted)
-    SliderInt("self.wantedlevel", s_WantedLevel, 1, 5, 1, "%d", s_HoldWanted)
-    Button("self.clearwanted", Self.WantedLevel.Clear)
+    Rows.Toggle("self.neverwanted", s_NeverWanted)
+    Rows.SliderInt("self.wantedlevel", s_WantedLevel, 1, 5, 1, "%d", s_HoldWanted)
+    Rows.Button("self.clearwanted", Self.WantedLevel.Clear)
 
     Widgets.Break(L("self.health"))
-    Button("self.fullrestore", Self.FullRestore.Request)
-    Button("self.clearstatuseffects", Self.ClearStatusEffects.Request)
-    Toggle("self.refillhealth", s_RefillHealth)
-    Toggle("self.combatregen", s_CombatRegen)
-    Toggle("self.nofalldamage", s_NoFallDamage)
+    Rows.Button("self.fullrestore", Self.FullRestore.Request)
+    Rows.Button("self.clearstatuseffects", Self.ClearStatusEffects.Request)
+    Rows.Toggle("self.refillhealth", s_RefillHealth)
+    Rows.Toggle("self.combatregen", s_CombatRegen)
+    Rows.Toggle("self.nofalldamage", s_NoFallDamage)
     Widgets.SliderInt(L("self.armor.label"), s_Armor, Self.Armor.Min, Self.Armor.Max, 50, "+%d", s_ArmorOn)
     local armorTip = L("self.armor.tip")
     local reduction = Self.Armor.Reduction()
@@ -86,8 +68,9 @@ local function View()
     Widgets.Tip(armorTip)
 
     Widgets.Break(L("self.cyberware"))
-    Toggle("self.quicksilver", s_Quicksilver)
-    Toggle("self.refillram", s_RefillRam)
+    Rows.Toggle("self.quicksilver", s_Quicksilver)
+    Rows.Toggle("self.refillram", s_RefillRam)
+    Rows.Toggle("self.johnnyarm", s_JohnnyArm)
 end
 
 SelfView.Menu = Submenu.Create("self.title", View)

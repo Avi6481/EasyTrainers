@@ -1,3 +1,4 @@
+local Group = require("Core/Group")
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
@@ -6,6 +7,7 @@ local Catalog = require("Features/Vehicles/Catalog")
 local Garage = require("Features/Vehicles/Garage")
 local VehicleInfo = require("View/Vehicles/VehicleInfo")
 local Notify = require("Utils/Notify")
+local Rows = require("View/Rows")
 
 local BrowserView = {}
 
@@ -38,7 +40,7 @@ local s_Affiliation = { Index = 1 }
 local s_AffiliationRef = Ref.Field(s_Affiliation, "Index")
 local s_FilterItems = nil
 local s_AffiliationItems = nil
-local s_GarageSeenUntil = 0
+local s_GarageSeen = Group.Watch(1)
 local s_Version = nil
 
 local function Visible(vehicle, mode)
@@ -69,7 +71,7 @@ local function Single(vehicle, mode)
     Widgets.Info(VehicleInfo.Get, vehicle)
 end
 
-local function Rows(vehicles, mode)
+local function VehicleRows(vehicles, mode)
     for _, vehicle in ipairs(vehicles) do
         Single(vehicle, mode)
         for _, variant in ipairs(vehicle.Variants) do Single(variant, mode) end
@@ -116,7 +118,7 @@ end
 local function ListView(mode, key, filter)
     Vehicles.Watch()
     if Loading() then return end
-    Rows(List(key, filter), mode)
+    VehicleRows(List(key, filter), mode)
 end
 
 local function Order(field)
@@ -189,12 +191,6 @@ local function Results(mode)
     if #matches == MAX_MATCHES then Widgets.ValueRow(L("vehicles.browse.more"), "") end
 end
 
-local function Items(keys, prefix)
-    local items = {}
-    for index, key in ipairs(keys) do items[index] = { Label = L(prefix .. key:lower()), Tip = "" } end
-    return items
-end
-
 local function Affiliations()
     if s_AffiliationItems then return s_AffiliationItems end
 
@@ -218,18 +214,16 @@ local function IsAddOn(vehicle) return vehicle.AddOn end
 local function InAffiliation(vehicle) return vehicle.Faction == SelectedAffiliation() end
 
 local function Fleet()
-    s_FilterItems = s_FilterItems or Items(FILTERS, "vehicles.filters.")
+    s_FilterItems = s_FilterItems or Rows.Choices(FILTERS, "vehicles.filters.", { Lower = true })
 
     Widgets.Break(L("vehicles.garage.break"))
-    Widgets.Dropdown(L("vehicles.garage.filter.label"), s_Filter, s_FilterItems)
-    Widgets.Tip(L("vehicles.garage.filter.tip"))
+    Rows.Dropdown("vehicles.garage.filter", s_Filter, s_FilterItems)
     FleetButton("addplayer", IsPlayer, true)
     FleetButton("removeplayer", IsPlayer, false)
     FleetButton("addaddons", IsAddOn, true)
     FleetButton("removeaddons", IsAddOn, false)
 
-    Widgets.Dropdown(L("vehicles.fleet.affiliation.label"), s_AffiliationRef, Affiliations())
-    Widgets.Tip(L("vehicles.fleet.affiliation.tip"))
+    Rows.Dropdown("vehicles.fleet.affiliation", s_AffiliationRef, Affiliations())
     FleetButton("addaffiliation", InAffiliation, true)
     FleetButton("removeaffiliation", InAffiliation, false)
 end
@@ -266,8 +260,8 @@ local function RootView(mode)
     Vehicles.Watch()
     if mode == GARAGE then
         local now = os.clock()
-        if now > s_GarageSeenUntil then Notify.Warning(L("notify.vehicles.garagesave"), 6) end
-        s_GarageSeenUntil = now + 1
+        if s_GarageSeen:Expired(now) then Notify.Warning(L("notify.vehicles.garagesave"), 6) end
+        s_GarageSeen:Touch(now)
     end
 
     local searching = s_Search[mode].Query ~= ""

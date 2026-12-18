@@ -1,6 +1,8 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
+local Text = require("Utils/Text")
 local WorldEditor = require("Features/WorldEditor/WorldEditor")
 local Saves = require("Features/WorldEditor/Saves")
 local Editing = require("Features/WorldEditor/Editing")
@@ -13,33 +15,16 @@ local s_Names = { Scene = "" }
 local s_SceneName = Ref.Field(s_Names, "Scene")
 local s_Focus = nil
 
-local function Pressed(key)
-    local pressed = Widgets.Button(L(key .. ".label"))
-    Widgets.Tip(L(key .. ".tip"))
-    return pressed
-end
-
-local function UniqueLabels()
-    local seen = {}
-    return function(label)
-        seen[label] = (seen[label] or 0) + 1
-        if seen[label] == 1 then return label end
-        return string.format("%s (%d)", label, seen[label])
-    end
-end
-
 local function SaveView()
     local save = s_Focus
     if not save then
-        Widgets.ValueRow(L("worldeditor.saves.gone.label"), "")
-        Widgets.Tip(L("worldeditor.saves.gone.tip"))
+        Rows.Empty("worldeditor.saves.gone")
         return
     end
 
-    if Pressed("worldeditor.saves.load") then WorldEditor.Run(function() Editing.Load(save, false) end) end
-    if Pressed("worldeditor.saves.loadhere") then WorldEditor.Run(function() Editing.Load(save, true) end) end
-    Widgets.ValueRow(L("worldeditor.saves.props.label"), tostring(Saves.Count(save)))
-    Widgets.Tip(L("worldeditor.saves.props.tip"))
+    if Rows.Button("worldeditor.saves.load") then WorldEditor.Run(function() Editing.Load(save, false) end) end
+    if Rows.Button("worldeditor.saves.loadhere") then WorldEditor.Run(function() Editing.Load(save, true) end) end
+    Rows.Value("worldeditor.saves.props", tostring(Saves.Count(save)))
 
     Widgets.Break("")
     if Widgets.HoldButton(L("worldeditor.saves.delete.label")) then
@@ -63,7 +48,7 @@ local function View()
     if #saves == 0 then return end
 
     Widgets.Break(tip("worldeditor.saves.list", { count = #saves }))
-    local label = UniqueLabels()
+    local label = Text.UniqueLabels()
     for _, save in ipairs(saves) do
         local name = tostring(save.Name)
         local count = Saves.Count(save)

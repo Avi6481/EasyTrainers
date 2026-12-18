@@ -2,6 +2,8 @@ local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local Notify = require("Utils/Notify")
+local Doc = require("View/Doc")
+local Rows = require("View/Rows")
 local Vehicles = require("Features/Vehicles/Vehicles")
 local Paint = require("Features/Vehicles/Paint")
 
@@ -50,13 +52,9 @@ local function SwatchDoc(entry, name)
     if doc then return doc end
 
     local swatches = Swatches(entry)
-    doc = {
-        { Kind = "Eyebrow", Text = L("vehicles.paint.label") },
-        { Kind = "Title", Text = name },
-        { Kind = "Separator" },
-        { Kind = "Swatch", Color = swatches[1], Label = L("vehicles.paint.primary.label"), Value = tostring(entry.Primary) },
-        { Kind = "Swatch", Color = swatches[2], Label = L("vehicles.paint.secondary.label"), Value = tostring(entry.Secondary) }
-    }
+    doc = Doc.New(L("vehicles.paint.label"), name)
+    table.insert(doc, { Kind = "Swatch", Color = swatches[1], Label = L("vehicles.paint.primary.label"), Value = tostring(entry.Primary) })
+    table.insert(doc, { Kind = "Swatch", Color = swatches[2], Label = L("vehicles.paint.secondary.label"), Value = tostring(entry.Secondary) })
     s_Docs[entry] = doc
     return doc
 end
@@ -77,22 +75,6 @@ local function Presets()
         s_Presets[index] = { Label = L("vehicles.paint.presets.names." .. preset.Key), Preset = preset }
     end
     return s_Presets
-end
-
-local function Link(key, menu)
-    Widgets.SubmenuButton(L(key .. ".label"), menu)
-    Widgets.Tip(L(key .. ".tip"))
-end
-
-local function Button(key, action, hold)
-    local pressed
-    if hold then
-        pressed = Widgets.HoldButton(L(key .. ".label"))
-    else
-        pressed = Widgets.Button(L(key .. ".label"))
-    end
-    if pressed then action() end
-    Widgets.Tip(L(key .. ".tip"))
 end
 
 local function PresetsView()
@@ -125,7 +107,7 @@ local PresetsMenu = Submenu.Create("vehicles.paint.presets.label", PresetsView)
 local DeleteMenu = Submenu.Create("vehicles.paint.delete.label", DeleteView)
 
 local function SavedView()
-    Link("vehicles.paint.delete", DeleteMenu)
+    Rows.Link("vehicles.paint.delete", DeleteMenu)
 
     if Widgets.InputText(L("vehicles.paint.save.label"), s_Name, MAX_NAME, L("vehicles.paint.save.placeholder")) then
         local name = Paint.Save(s_State.Name)
@@ -149,23 +131,22 @@ end
 local SavedMenu = Submenu.Create("vehicles.paint.saved.label", SavedView)
 
 local function View()
-    Link("vehicles.paint.presets", PresetsMenu)
-    Link("vehicles.paint.saved", SavedMenu)
+    Rows.Link("vehicles.paint.presets", PresetsMenu)
+    Rows.Link("vehicles.paint.saved", SavedMenu)
 
-    Widgets.Toggle(L("vehicles.paint.anyvehicle.label"), s_AnyVehicle)
-    Widgets.Tip(L("vehicles.paint.anyvehicle.tip"))
+    Rows.Toggle("vehicles.paint.anyvehicle", s_AnyVehicle)
 
     Widgets.Break(L("vehicles.paint.colors"))
     Widgets.ColorPicker(L("vehicles.paint.primary.label"), Paint.Primary, false, Paint.Changed)
     Widgets.Tip(L("vehicles.paint.primary.tip"))
     Widgets.ColorPicker(L("vehicles.paint.secondary.label"), Paint.Secondary, false, Paint.Changed)
     Widgets.Tip(L("vehicles.paint.secondary.tip"))
-    Button("vehicles.paint.swap", Paint.Swap)
-    Button("vehicles.paint.randomize", Paint.Randomize)
+    Rows.Button("vehicles.paint.swap", Paint.Swap)
+    Rows.Button("vehicles.paint.randomize", Paint.Randomize)
 
     Widgets.Break(L("vehicles.paint.job"))
-    Button("vehicles.paint.apply", ApplyNow)
-    Button("vehicles.paint.reset", ResetNow, true)
+    Rows.Button("vehicles.paint.apply", ApplyNow)
+    Rows.Button("vehicles.paint.reset", ResetNow, true)
 end
 
 PaintView.Menu = Submenu.Create("vehicles.paint.label", View)

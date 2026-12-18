@@ -193,6 +193,14 @@ function Draw.LeftAccent(x, y, h, color, rounding, thickness)
     end
 end
 
+function Draw.Card(x, y, w, h, rounding, fill, accent, accentWidth, shadow, border, offset)
+    offset = offset or 0
+    if shadow then Draw.RectFilled(x + offset, y + offset, w - offset, h - offset, shadow, rounding) end
+    Draw.RectFilled(x, y, w - offset, h - offset, fill, rounding)
+    if accent then Draw.LeftAccent(x, y, h - offset, accent, rounding, accentWidth) end
+    if border then Draw.Rect(x, y, w - offset, h - offset, border, rounding, nil, 1) end
+end
+
 function Draw.Line(x1, y1, x2, y2, color, thickness)
     ImGui.ImDrawListAddLine(s_List, x1, y1, x2, y2, Fade(color), thickness or 1)
 end
@@ -261,6 +269,16 @@ function Draw.Text(x, y, color, text, size)
     text = tostring(text or "")
     if text == "" then return end
     ImGui.ImDrawListAddText(s_List, size or ImGui.GetFontSize(), x, y, Fade(color), text)
+end
+
+function Draw.ShadowText(x, y, color, text, size, shadow, alpha)
+    if alpha then
+        Draw.Text(x + 1, y + 1, Draw.ScaleAlpha(shadow, alpha), text, size)
+        Draw.Text(x, y, Draw.ScaleAlpha(color, alpha), text, size)
+        return
+    end
+    Draw.Text(x + 1, y + 1, shadow, text, size)
+    Draw.Text(x, y, color, text, size)
 end
 
 function Draw.TextCentered(x, y, w, h, color, text, size)

@@ -1,6 +1,9 @@
-local Logger = require("Core/Logger")
+local Group = require("Core/Group")
+local Safe = require("Core/Safe")
 local Landing = require("Utils/Landing")
+local List = require("Utils/List")
 local Notify = require("Utils/Notify")
+local Player = require("Utils/Player")
 local Teleport = require("Utils/Teleport")
 local MapPins = require("Features/Teleports/MapPins")
 local Markers = require("Features/Teleports/Markers")
@@ -10,6 +13,7 @@ local Listing = require("Features/Teleports/Listing")
 local Auto = require("Features/Teleports/Auto")
 local Nearest = require("Features/Teleports/Nearest")
 local Categories = require("Features/Teleports/Categories")
+local FastTravelTour = require("Features/Teleports/FastTravelTour")
 
 local Teleports = {
     SafeLanding = false,
@@ -17,17 +21,16 @@ local Teleports = {
     AutoWaypoint = false,
     AutoObjective = false,
     ForwardDistance = 5,
+    FastTravelWait = 10,
     SortBy = "Closest",
     District = "",
     Area = "",
     NearestType = Nearest.Default,
     ShowDistance = true,
     ShowPanel = true,
-    ShowMap = true,
     Custom = {},
     Districts = {},
-    Areas = {},
-    Player = { X = 0, Y = 0, Known = false }
+    Areas = {}
 }
 
 Teleports.Sorts = Listing.Sorts
@@ -36,25 +39,19 @@ local OWNER = "Teleport"
 local WATCH_TIME = 1
 local DISTANCE_INTERVAL = 1
 local SAFE_LANDING = 4
+local UP_DISTANCE = 50
+local UP_LANDING = 10
 
-local s_Queue = {}
-local s_WatchUntil = 0
+local Try = Safe.Tracker()
+
+local s_Queue = Group.Queue("Teleport", Try)
+local s_Watch = Group.Watch(WATCH_TIME)
 local s_Watching = false
 local s_CollectedUndiscovered = nil
 local s_NextDistance = 0
 local s_LandingUntil = 0
-local s_Failed = {}
 local s_Remeasure = false
 local s_AreaDistrict = nil
-
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
 
 function Teleports.Distance(item)
     return Distances.Text(item)
@@ -108,23 +105,41 @@ function Teleports.NearestTypes()
 end
 
 function Teleports.Watch()
-    s_WatchUntil = os.clock() + WATCH_TIME
+    s_Watch:Touch()
 end
 
-local function Go(player, place)
-    Teleport.To(player, place.X, place.Y, place.Z)
-    if Teleports.SafeLanding then
-        Landing.Hold(OWNER, true)
-        s_LandingUntil = os.clock() + SAFE_LANDING
+local function Landed(seconds)
+    if not Teleports.SafeLanding then return end
+    Landing.Hold(OWNER, true)
+    s_LandingUntil = math.max(s_LandingUntil, os.clock() + (seconds or SAFE_LANDING))
+end
+
+local function Go(player, place, landing)
+    if FastTravelTour.Running() then
+        Notify.Warning(L("teleports.unlockft.busy"))
+        return false
     end
+
+    local ok, why = Teleport.To(player, place.X, place.Y, place.Z)
+    if not ok then
+        Notify.Warning(L(why))
+        return false
+    end
+    Landed(landing)
+    return true
+end
+
+local function Home(landed)
+    s_Watching = false
+    if landed then Landed() end
 end
 
 function Teleports.To(place)
-    table.insert(s_Queue, function(player) Go(player, place) end)
+    s_Queue:Add(function(player) Go(player, place) end)
 end
 
 function Teleports.ToWaypoint()
-    table.insert(s_Queue, function(player)
+    s_Queue:Add(function(player)
         local place = Markers.Waypoint()
         if not place then return Notify.Warning(L("teleports.waypoint.none")) end
         Go(player, place)
@@ -132,7 +147,7 @@ function Teleports.ToWaypoint()
 end
 
 function Teleports.ToObjective()
-    table.insert(s_Queue, function(player)
+    s_Queue:Add(function(player)
         local place = Markers.Objective(player)
         if not place then return Notify.Warning(L("teleports.objective.none")) end
         Go(player, place)
@@ -140,19 +155,19 @@ function Teleports.ToObjective()
 end
 
 function Teleports.ToNearest()
-    table.insert(s_Queue, function(player)
-        if not MapPins.Ready then MapPins.Collect(Teleports.ShowUndiscovered) end
+    s_Queue:Add(function(player)
+        if not s_Watching or not MapPins.Ready then MapPins.Collect(Teleports.ShowUndiscovered) end
         if not Nearest.Valid(Teleports.NearestType) then Teleports.NearestType = Nearest.Default end
 
-        local pin, section = Nearest.Find(Teleports.NearestType, player:GetWorldPosition())
-        if not pin then return Notify.Warning(L("teleports.teleportto.none")) end
-        Go(player, pin)
-        Notify.Info(tip("teleports.teleportto.done", { name = pin.Name, type = section.Label }))
+        local pin, distance = Nearest.Find(Teleports.NearestType, player:GetWorldPosition(), Teleports.Filtered)
+        if not pin then return Notify.Warning(tip("teleports.teleportto.none", { type = Nearest.Label(Teleports.NearestType) })) end
+        if not Go(player, pin) then return end
+        Notify.Info(tip("teleports.teleportto.done", { name = pin.Name, distance = Distances.Format(distance) }))
     end)
 end
 
 function Teleports.Forward()
-    table.insert(s_Queue, function(player)
+    s_Queue:Add(function(player)
         local position = player:GetWorldPosition()
         local forward = player:GetWorldForward()
         local distance = Teleports.ForwardDistance
@@ -164,8 +179,36 @@ function Teleports.Forward()
     end)
 end
 
+function Teleports.Up()
+    s_Queue:Add(function(player)
+        local mover = Player.Vehicle(player) or player
+        local position = mover:GetWorldPosition()
+        Go(player, { X = position.x, Y = position.y, Z = position.z + UP_DISTANCE }, UP_LANDING)
+    end)
+end
+
+function Teleports.UnlockFastTravel()
+    s_Queue:Add(function(player) FastTravelTour.Start(player, Home) end)
+end
+
+function Teleports.StopFastTravel()
+    s_Queue:Add(function(player)
+        if not FastTravelTour.Running() then return Notify.Info(L("teleports.stopft.idle")) end
+        FastTravelTour.Stop(player, Home)
+    end)
+end
+
+function Teleports.FastTravelRunning()
+    return FastTravelTour.Running()
+end
+
+function Teleports.SetAutoObjective(value)
+    Teleports.AutoObjective = value
+    if value then Notify.Warning(L("teleports.autoobjective.warn")) end
+end
+
 function Teleports.Capture()
-    table.insert(s_Queue, function()
+    s_Queue:Add(function()
         local read, added, total = MapPins.Capture()
         Notify.Info(tip("teleports.capture.done", { read = read, added = added, total = total }))
         s_Watching = false
@@ -173,7 +216,7 @@ function Teleports.Capture()
 end
 
 function Teleports.SaveHere(name)
-    table.insert(s_Queue, function(player)
+    s_Queue:Add(function(player)
         local position = player:GetWorldPosition()
         if not name or name == "" then name = tip("teleports.custom.default", { count = #Teleports.Custom + 1 }) end
         table.insert(Teleports.Custom, {
@@ -188,7 +231,7 @@ function Teleports.SaveHere(name)
 end
 
 function Teleports.MoveHere(spot)
-    table.insert(s_Queue, function(player)
+    s_Queue:Add(function(player)
         local position = player:GetWorldPosition()
         spot.X = position.x
         spot.Y = position.y
@@ -198,30 +241,25 @@ function Teleports.MoveHere(spot)
 end
 
 function Teleports.Delete(spot)
-    for index, saved in ipairs(Teleports.Custom) do
-        if saved == spot then
-            table.remove(Teleports.Custom, index)
-            return
-        end
-    end
+    List.Remove(Teleports.Custom, spot)
+end
+
+function Teleports.DeleteAll()
+    for index = #Teleports.Custom, 1, -1 do Teleports.Custom[index] = nil end
+    s_Remeasure = true
+    Notify.Success(L("teleports.custom.deleteall.done"))
 end
 
 function Teleports.Bind(store)
     store:Bind("Teleports", Teleports, {
-        "SafeLanding", "ShowUndiscovered", "AutoWaypoint", "AutoObjective", "ForwardDistance", "SortBy", "District", "Area",
-        "NearestType", "ShowDistance", "ShowPanel", "ShowMap", "Custom"
+        "SafeLanding", "ShowUndiscovered", "AutoWaypoint", "AutoObjective", "ForwardDistance", "FastTravelWait", "SortBy",
+        "District", "Area", "NearestType", "ShowDistance", "ShowPanel", "Custom"
     })
 end
 
 function Teleports.Initialize()
     if not Nearest.Valid(Teleports.NearestType) then Teleports.NearestType = Nearest.Default end
     Landing.Initialize()
-end
-
-local function RunQueue(player)
-    local queue = s_Queue
-    s_Queue = {}
-    for _, action in ipairs(queue) do Try("Teleport", action, player) end
 end
 
 local function Match(list, value, same)
@@ -247,9 +285,6 @@ end
 
 local function Measure(player)
     local position = player:GetWorldPosition()
-    Teleports.Player.X = position.x
-    Teleports.Player.Y = position.y
-    Teleports.Player.Known = true
     Distances.Update(position, { Teleports.Custom, MapPins.All, Locations.All }, s_Remeasure)
 end
 
@@ -274,8 +309,9 @@ local function Watched(player, now)
 end
 
 local function AutoGo(player, place, kind)
-    Go(player, place)
-    if kind == "Objective" then Notify.Info(L("teleports.autoobjective.done")) end
+    if not Go(player, place) then return false end
+    Notify.Info(L(kind == "Objective" and "teleports.autoobjective.done" or "teleports.autowaypoint.done"))
+    return true
 end
 
 function Teleports.Update(player)
@@ -287,9 +323,14 @@ function Teleports.Update(player)
         Landing.Hold(OWNER, false)
     end
 
-    if #s_Queue > 0 then RunQueue(player) end
+    s_Queue:Flush(player)
+    if not Try("Fast travel unlock", FastTravelTour.Update, player, Teleports.FastTravelWait, Home) and FastTravelTour.Running() then
+        FastTravelTour.Shutdown(not Teleport.Blocked(player) and player or nil)
+        Home(true)
+        Notify.Warning(L("teleports.unlockft.failed"))
+    end
 
-    if now < s_WatchUntil then
+    if s_Watch:Active(now) then
         Watched(player, now)
     elseif s_Watching then
         s_Watching = false
@@ -297,7 +338,9 @@ function Teleports.Update(player)
 end
 
 function Teleports.Reset()
-    s_Queue = {}
+    s_Queue:Clear()
+    FastTravelTour.Reset()
+    Auto.Reset()
     s_Watching = false
     s_LandingUntil = 0
     Landing.Hold(OWNER, false)
@@ -305,8 +348,9 @@ function Teleports.Reset()
     Distances.Reset()
 end
 
-function Teleports.Shutdown()
-    s_Queue = {}
+function Teleports.Shutdown(player)
+    s_Queue:Clear()
+    FastTravelTour.Shutdown(player)
     Landing.Hold(OWNER, false)
 end
 

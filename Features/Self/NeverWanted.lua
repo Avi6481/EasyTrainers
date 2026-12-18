@@ -15,6 +15,7 @@ local function Enforce()
     if now < s_Next then return end
     s_Next = now + INTERVAL
 
+    -- quests and scripted events reset the wanted limits, so they get put back every second
     Police.Limit(OWNER, 0, 0, true)
     if Police.GetLevel() > 0 then Police.Clear() end
 end

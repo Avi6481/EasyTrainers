@@ -11,7 +11,7 @@ local function Build()
 end
 
 function AirHover.Update(player)
-    StatModifiers.Sync(OWNER, AirHover.Enabled, true, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, AirHover.Enabled, true, player, Build)
 end
 
 return AirHover

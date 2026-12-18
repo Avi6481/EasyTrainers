@@ -1,22 +1,25 @@
+local Ref = require("Core/Ref")
 local State = require("Core/State")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Text = require("Utils/Text")
 local Hotkeys = require("Features/Hotkeys/Hotkeys")
+local Doc = require("View/Doc")
+local Rows = require("View/Rows")
 local HotkeyRow = require("View/Settings/HotkeyRow")
 
 local HotkeysView = {}
 
 local MAX_LISTED = 10
 
+local s_Enabled = Ref.Field(Hotkeys, "Enabled")
 local s_Menus = {}
-local s_Counts = {}
 local s_BoundDoc = nil
 local s_BoundVersion = nil
 
 local function Count(count)
     if count == 0 then return nil end
-    if not s_Counts[count] then s_Counts[count] = tostring(count) end
-    return s_Counts[count]
+    return Text.Count(count)
 end
 
 local function BoundInfo()
@@ -24,16 +27,12 @@ local function BoundInfo()
     if s_BoundDoc and s_BoundVersion == version then return s_BoundDoc end
 
     local bound = Hotkeys.Bound()
-    local doc = {
-        { Kind = "Eyebrow", Text = L("hotkeys.title") },
-        { Kind = "Title", Text = L("hotkeys.bound.label") },
-        { Kind = "Separator" }
-    }
+    local doc = Doc.New(L("hotkeys.title"), L("hotkeys.bound.label"))
 
-    if #bound == 0 then table.insert(doc, { Kind = "Text", Text = L("hotkeys.bound.none"), Tone = "Soft" }) end
+    if #bound == 0 then Doc.Text(doc, L("hotkeys.bound.none"), "Soft") end
     for index, definition in ipairs(bound) do
         if index > MAX_LISTED then
-            table.insert(doc, { Kind = "Text", Text = tip("hotkeys.bound.more", { count = #bound - MAX_LISTED }), Tone = "Dim" })
+            Doc.Text(doc, tip("hotkeys.bound.more", { count = #bound - MAX_LISTED }), "Dim")
             break
         end
         table.insert(doc, { Kind = "Row", Label = Hotkeys.Name(definition), Value = Widgets.FormatBinding(Hotkeys.Binding(definition)) })
@@ -69,6 +68,7 @@ for _, category in ipairs(Hotkeys.Categories) do
 end
 
 local function Links()
+    Rows.Toggle("hotkeys.enabled", s_Enabled)
     Widgets.SubmenuButton(L("hotkeys.bound.label"), BoundMenu, Count(#Hotkeys.Bound()))
     Widgets.Tip(L("hotkeys.bound.tip"))
     Widgets.Info(BoundInfo)

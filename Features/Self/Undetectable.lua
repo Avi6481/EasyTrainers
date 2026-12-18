@@ -28,6 +28,7 @@ function Undetectable.Update(player)
     if now < s_Next then return end
     s_Next = now + INTERVAL
 
+    -- optical camo ending, loading a save or the game itself turned visibility back on and undetectable dropped
     if not player:IsInvisible() then Apply(player, true) end
 end
 

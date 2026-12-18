@@ -31,6 +31,18 @@ function JsonHelper.ReadOptional(path)
     return JsonHelper.Read(path, { SilentMissing = true })
 end
 
+function JsonHelper.ReadQuiet(path)
+    local file = io.open(path, "r")
+    if not file then return nil end
+
+    local text = file:read("*a")
+    file:close()
+
+    local ok, data = pcall(json.decode, text)
+    if not ok or type(data) ~= "table" then return nil end
+    return data
+end
+
 local function Backup(path)
     local source = io.open(path, "r")
     if not source then return false end

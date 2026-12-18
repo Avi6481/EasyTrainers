@@ -16,7 +16,7 @@ local function Build()
 end
 
 function ElementalResistance.Update(player)
-    StatModifiers.Sync(OWNER, ElementalResistance.Enabled, ElementalResistance.Percent, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, ElementalResistance.Enabled, ElementalResistance.Percent, player, Build)
 end
 
 return ElementalResistance

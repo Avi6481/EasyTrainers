@@ -1,5 +1,6 @@
 local JsonHelper = require("Core/JsonHelper")
 local Logger = require("Core/Logger")
+local Text = require("Utils/Text")
 local Layout = require("Features/WorldEditor/Layout")
 
 local Saves = {}
@@ -21,6 +22,7 @@ local function Load()
     if s_List then return s_List end
     s_List = Read(PATH) or Read(ROOT_PATH)
     if not s_List then
+        -- 2.3 kept the saves in config/json, they still load from there so old scenes carry over
         s_List = Read(LEGACY_PATH) or {}
         if #s_List > 0 then Logger.Log(string.format("WorldEditor: read %d saves from %s", #s_List, LEGACY_PATH)) end
     end
@@ -29,11 +31,13 @@ end
 
 local function Write()
     local data = { Version = VERSION, Saves = Load() }
+    -- some mod managers skip the empty config folder,
+    -- so when config can't be written the saves go next to the mod instead
     return JsonHelper.Write(PATH, data) == true or JsonHelper.Write(ROOT_PATH, data) == true
 end
 
 local function Clean(name)
-    name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    name = Text.Trim(name)
     if name == "" then name = tip("worldeditor.saves.default", { count = #Load() + 1 }) end
     return name
 end

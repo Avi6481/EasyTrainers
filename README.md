@@ -8,10 +8,11 @@ A trainer menu for Cyberpunk 2077, built on Cyber Engine Tweaks. Works with keyb
 - Modifiers - RAM, cooldowns, resistances, ability durations
 - Development - attributes, perks, skills and levels
 - Teleports - map pins, fast travel points, your waypoint and saved spots
-- Vehicles - spawn any car, garage, tuning, paint, lights, speedometer
-- Weapons - ammo, tuning, special rounds, dual wield support
-- Items - add any item, quick adds, crafting recipes
+- Vehicles - spawn any car, garage, tuning, paint, lights, speedometer, flying, cruise control, car controls
+- Weapons - ammo, tuning, special rounds, dual wield, Pick Up, Force, Magnet and Black Hole guns
+- Items - add any item, quick adds, crafting recipes, your own items and your stash
 - Game Facts, Time and Weather
+- Misc - HUD themes and layout, on-screen overlays, ESP, vision, a flashlight and first equip animations
 - World Editor - free camera, pick up and move anything, spawn props and vehicles, attach things together
 - Settings - themes, layout, navigation, hotkeys and language
 
@@ -23,6 +24,7 @@ Most options apply live and switch off cleanly. Changes to your character, items
 - RED4ext
 - redscript
 - EasyInputHandler and EasyTrainerUtility, both included in the Nexus download
+- Optional: EasyHudThemes.archive in `archive/pc/mod` for the extra HUD themes
 
 ## Install
 
@@ -45,4 +47,4 @@ Pull requests are welcome. For a translation, copy `lang/en.json`, translate the
 
 ## Credits
 
-- Teleport locations (`Data/Locations.json`) by LocationKingGRP.
+- Teleport locations (`Config/Locations.json`) by LocationKingGRP.

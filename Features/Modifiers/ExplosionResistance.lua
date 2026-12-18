@@ -14,7 +14,7 @@ local function Build()
 end
 
 function ExplosionResistance.Update(player)
-    StatModifiers.Sync(OWNER, ExplosionResistance.Enabled, ExplosionResistance.Percent, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, ExplosionResistance.Enabled, ExplosionResistance.Percent, player, Build)
 end
 
 return ExplosionResistance

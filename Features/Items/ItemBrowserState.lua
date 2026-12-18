@@ -1,6 +1,9 @@
-local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 local Inventory = require("Utils/Inventory")
+local Items = require("Utils/Items")
+local Math = require("Utils/Math")
 local Notify = require("Utils/Notify")
+local Player = require("Utils/Player")
 local Catalog = require("Features/Items/Catalog")
 
 local ItemBrowserState = {
@@ -14,32 +17,29 @@ local ItemBrowserState = {
     Recent = {}
 }
 
-ItemBrowserState.ACTIONS = { "Add", "Remove", "RemoveAll" }
+ItemBrowserState.ACTIONS = { "Add", "Remove", "RemoveAll", "Drop", "DropMine" }
 ItemBrowserState.MAX_QUANTITY = 999
 
 local RECENT_LIMIT = 20
 local PROTECTED_MONEY = "Items.money"
 local OWNED_REFRESH = 1
 local EVERY = math.huge
+local MAX_FRESH_COPIES = 20
+local TAKING = { Remove = true, RemoveAll = true, DropMine = true }
+local DROPPING = { Drop = true, DropMine = true }
 
 local s_Owned = {}
+local s_Shown = {}
+local s_Summary = { Action = nil, Count = nil, Text = "" }
 local s_OwnedItems = {}
 local s_OwnedCatalog = nil
 local s_NextOwned = 0
 local s_Focus = nil
-local s_Failed = {}
 
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
+local Try = Safe.Tracker()
 
 local function Quantity()
-    return math.max(1, math.min(ItemBrowserState.MAX_QUANTITY, math.floor(tonumber(ItemBrowserState.Quantity) or 1)))
+    return Math.Quantity(ItemBrowserState.Quantity, ItemBrowserState.MAX_QUANTITY)
 end
 
 local function Remember(item)
@@ -59,9 +59,29 @@ function ItemBrowserState.Removing()
     return ItemBrowserState.Action ~= "Add"
 end
 
+function ItemBrowserState.Taking()
+    return TAKING[ItemBrowserState.Action] == true
+end
+
+function ItemBrowserState.Dropping()
+    return DROPPING[ItemBrowserState.Action] == true
+end
+
+local function SummaryText(action, count)
+    if action == "RemoveAll" then return "-ALL" end
+    if action == "Drop" then return tip("items.summary.drop", { count = count }) end
+    if action == "DropMine" then return tip("items.summary.dropmine", { count = count }) end
+    return (action == "Add" and "+" or "-") .. tostring(count)
+end
+
 function ItemBrowserState.Summary()
-    if ItemBrowserState.Action == "RemoveAll" then return "-ALL" end
-    return (ItemBrowserState.Removing() and "-" or "+") .. tostring(Quantity())
+    local action, count = ItemBrowserState.Action, Quantity()
+    if s_Summary.Action ~= action or s_Summary.Count ~= count then
+        s_Summary.Action = action
+        s_Summary.Count = count
+        s_Summary.Text = SummaryText(action, count)
+    end
+    return s_Summary.Text
 end
 
 function ItemBrowserState.Count(item)
@@ -79,12 +99,14 @@ end
 
 local function OwnedList()
     local list = {}
-    for record in pairs(s_Owned) do table.insert(list, Catalog.Lookup(record)) end
+    for record in pairs(s_Owned) do
+        if s_Shown[record] then table.insert(list, Catalog.Lookup(record)) end
+    end
     return list
 end
 
 local function Owned(player)
-    local owned = Inventory.Counts(player)
+    local owned, shown = Inventory.Counts(player)
     local kinds, copies, changed = 0, 0, not ItemBrowserState.Ready
     for record, quantity in pairs(owned) do
         kinds = kinds + 1
@@ -96,6 +118,7 @@ local function Owned(player)
     end
 
     s_Owned = owned
+    s_Shown = shown
     ItemBrowserState.Kinds = kinds
     ItemBrowserState.Copies = copies
     ItemBrowserState.Ready = true
@@ -126,18 +149,95 @@ function ItemBrowserState.Update(player, now)
     if now >= s_NextOwned then Sync(player, now) end
 end
 
-local function Removed(item, removed)
+local function Removed(item, removed, kept)
     if removed > 0 then
         Notify.Success(tip("notify.items.removed", { name = item.Name, count = removed }))
+    elseif kept > 0 then
+        Notify.Warning(tip("notify.items.kept", { name = item.Name }))
     else
         Notify.Info(tip("notify.items.notowned", { name = item.Name }))
     end
+end
+
+local function Refused(item, why)
+    Notify.Warning(tip("notify.items.refused", { name = item.Name, reason = why }))
+end
+
+local function Dropped(item, dropped, why)
+    if dropped > 0 then
+        Notify.Success(tip("notify.items.dropped", { name = item.Name, count = dropped }))
+    else
+        Refused(item, why or "notify.items.why.nodrop")
+    end
+end
+
+local function DropMine(player, item, count)
+    if Player.InVehicle(player) then return 0, "notify.items.drop.vehicle" end
+
+    local picks, left, why = {}, count, "notify.items.why.notowned"
+    for _, data in ipairs(Inventory.List(player)) do
+        if left <= 0 then break end
+        if Items.Record(data) == item.Id then
+            local refusal = Items.DropRefusal(player, data)
+            if refusal then
+                why = refusal
+            else
+                local take = math.min(left, Safe.Call(function() return data:GetQuantity() end) or 1)
+                table.insert(picks, { Id = data:GetID(), Count = take })
+                left = left - take
+            end
+        end
+    end
+    if #picks == 0 then return 0, why end
+
+    local dropped, failed = Items.DropMany(player, picks)
+    return dropped, failed or "notify.items.why.nodrop"
+end
+
+-- giveitem says true even when the stack is full, so count what really came in
+local function GiveStack(player, system, item, count)
+    local stack = Safe.Call(function() return ItemID.FromTDBID(TweakDBID.new(item.Id)) end)
+    if not stack then return {}, "notify.items.why.nodrop" end
+
+    local had = Safe.Call(function() return system:GetItemQuantity(player, stack) end) or 0
+    Safe.Call(function() return system:GiveItem(player, stack, count) end)
+    local added = (Safe.Call(function() return system:GetItemQuantity(player, stack) end) or had) - had
+    if added <= 0 then return {}, "notify.items.why.full" end
+    return { { Id = stack, Count = added } }, nil
+end
+
+local function DropFresh(player, item, count)
+    local system = Game.GetTransactionSystem()
+    local record = TweakDB:GetRecord(item.Id)
+    if not system or not record then return 0, "notify.items.why.nodrop" end
+    if Player.InVehicle(player) then return 0, "notify.items.drop.vehicle" end
+    if Items.UsedAtOnce(item.Id) then return 0, "notify.items.drop.usedatonce" end
+
+    local picks, why = {}, nil
+    if Safe.Call(function() return record:IsSingleInstance() end) == true then
+        picks, why = GiveStack(player, system, item, count)
+    else
+        for _ = 1, math.min(count, MAX_FRESH_COPIES) do
+            local copy = Items.GiveCopy(player, item.Id)
+            if not copy then break end
+            table.insert(picks, { Id = copy, Count = 1 })
+        end
+    end
+    if #picks == 0 then return 0, why or "notify.items.why.nodrop" end
+
+    local dropped, failed = Items.DropMany(player, picks)
+    return dropped, failed or "notify.items.why.nodrop"
 end
 
 function ItemBrowserState.Apply(player, item)
     if not item or not item.Id then return end
 
     local action = ItemBrowserState.Action
+    if item.Story and action ~= "Add" then
+        Refused(item, "notify.items.why.quest")
+        return
+    end
+
     if action == "Add" then
         local count = Quantity()
         if Inventory.Give(item.Id, count) then
@@ -145,33 +245,20 @@ function ItemBrowserState.Apply(player, item)
         else
             Notify.Error(tip("notify.items.addfailed", { name = item.Name }))
         end
+    elseif action == "Drop" then
+        Dropped(item, DropFresh(player, item, Quantity()))
+    elseif action == "DropMine" then
+        Dropped(item, DropMine(player, item, Quantity()))
     else
-        Removed(item, Inventory.Remove(player, item.Id, action == "RemoveAll" and EVERY or Quantity()))
+        Removed(item, Inventory.RemoveLoose(player, item.Id, action == "RemoveAll" and EVERY or Quantity(), false))
     end
 
     Remember(item)
     ItemBrowserState.Refresh(player)
 end
 
-local function Report(removing, done, failed)
-    if removing then
-        if done == 0 then
-            Notify.Info(L("notify.items.nothingtoremove"))
-            return
-        end
-        Notify.Success(tip("notify.items.removedmany", { count = done }))
-        return
-    end
-
-    if failed > 0 then
-        Notify.Warning(tip("notify.items.addedsome", { count = done, failed = failed }))
-        return
-    end
-    Notify.Success(tip("notify.items.addedmany", { count = done }))
-end
-
 local function Protected(item)
-    return item.Category == "quest" or item.Id == PROTECTED_MONEY
+    return item.Story or item.Category == "quest" or item.Id == PROTECTED_MONEY
 end
 
 function ItemBrowserState.ApplyAll(player, items)
@@ -179,6 +266,7 @@ function ItemBrowserState.ApplyAll(player, items)
         Notify.Info(L("notify.items.nothingshown"))
         return
     end
+    if ItemBrowserState.Dropping() then return end
 
     local removing = ItemBrowserState.Removing()
     local count = ItemBrowserState.Action == "RemoveAll" and EVERY or Quantity()
@@ -192,7 +280,7 @@ function ItemBrowserState.ApplyAll(player, items)
                 if (s_Owned[item.Id] or 0) > 0 then table.insert(applied, item) end
             end
         end
-        done = Inventory.RemoveMany(player, counts)
+        done = Inventory.RemoveLooseMany(player, counts, true)
     else
         for _, item in ipairs(items) do
             if Inventory.Give(item.Id, count) then
@@ -207,11 +295,13 @@ function ItemBrowserState.ApplyAll(player, items)
     for index = math.min(#applied, RECENT_LIMIT), 1, -1 do Remember(applied[index]) end
     ItemBrowserState.Refresh(player)
     ItemBrowserState.Changes = ItemBrowserState.Changes + 1
-    Report(removing, done, failed)
+    Notify.Bulk("notify.items.", removing, done, failed)
 end
 
 function ItemBrowserState.Reset()
+    ItemBrowserState.Action = "Add"
     s_Owned = {}
+    s_Shown = {}
     s_OwnedItems = {}
     s_OwnedCatalog = nil
     s_NextOwned = 0

@@ -17,10 +17,6 @@ function HighlightStyle.Initialize()
     HighlightStyle.ShowControllerHint = true
     HighlightStyle.HintFadeSpeed = 16
     HighlightStyle.HintScale = 0.82
-    HighlightStyle.HintIconScale = 0.82
-    HighlightStyle.HintPaddingX = 6
-    HighlightStyle.HintPaddingY = 2
-    HighlightStyle.HintRounding = 4
 end
 
 HighlightStyle.Initialize()

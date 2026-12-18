@@ -24,7 +24,7 @@ local TOPICS = {
 }
 
 local function View()
-    local controller = State.Device.Device == State.Devices.Controller
+    local controller = State.IsController()
     for _, topic in ipairs(TOPICS) do
         local variant = nil
         if topic.All then

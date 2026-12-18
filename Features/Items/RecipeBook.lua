@@ -1,28 +1,23 @@
+local Safe = require("Core/Safe")
 local Inventory = require("Utils/Inventory")
 
 local RecipeBook = {}
 
-local function Call(callback)
-    local ok, result = pcall(callback)
-    if ok then return result end
-    return nil
-end
-
 local function CraftBook()
     local container = Game.GetScriptableSystemsContainer()
     local system = container and container:Get("CraftingSystem")
-    return system and Call(function() return system:GetPlayerCraftBook() end) or nil
+    return system and Safe.Call(function() return system:GetPlayerCraftBook() end) or nil
 end
 
 local function Target(record)
     local data = TweakDB:GetRecord(record)
     if not data then return nil end
-    return Call(function() return data:CraftingResult():Item():GetID() end)
+    return Safe.Call(function() return data:CraftingResult():Item():GetID() end)
 end
 
 local function Known(book, target)
     if not book then return false end
-    return Call(function() return book:KnowsRecipe(target) end) == true
+    return Safe.Call(function() return book:KnowsRecipe(target) end) == true
 end
 
 function RecipeBook.Unlock(ids, seen)

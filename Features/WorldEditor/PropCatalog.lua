@@ -1,4 +1,5 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 
 local PropCatalog = {}
 
@@ -76,8 +77,8 @@ function PropCatalog.FindByTemplateHash(hash)
         s_ByHash = {}
         for _, entry in ipairs(s_All) do
             if entry.Path:sub(-4):lower() == ".ent" then
-                local ok, value = pcall(function() return EasyEntityTools.HashResourcePath(entry.Path) end)
-                if ok and value and value ~= "" then s_ByHash[value] = entry end
+                local value = Safe.Call(function() return EasyEntityTools.HashResourcePath(entry.Path) end)
+                if value and value ~= "" then s_ByHash[value] = entry end
             end
         end
     end

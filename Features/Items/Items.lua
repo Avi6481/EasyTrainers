@@ -1,10 +1,14 @@
-local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
+local Group = require("Core/Group")
+local Notify = require("Utils/Notify")
+local Player = require("Utils/Player")
 
 local Items = {}
 
 Items.Catalog = require("Features/Items/Catalog")
 Items.BrowserState = require("Features/Items/ItemBrowserState")
 Items.Actions = require("Features/Items/ItemActions")
+Items.Owned = require("Features/Items/Owned")
 Items.CraftingComponents = require("Features/Items/ItemsCraftingComponents")
 Items.Consumables = require("Features/Items/ItemsConsumables")
 Items.Buffs = require("Features/Items/ItemBuffs")
@@ -16,60 +20,69 @@ Items.WeaponRecipes = require("Features/Items/ItemWeaponRecipes")
 
 local WATCH_TIME = 1
 
-local s_Queue = {}
-local s_WatchUntil = 0
-local s_Failed = {}
+local Try = Safe.Tracker()
 
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
+local s_Queue = Group.Queue("Item action", Try)
+local s_Watch = Group.Watch(WATCH_TIME)
 
 function Items.Watch()
-    s_WatchUntil = os.clock() + WATCH_TIME
+    s_Watch:Touch()
 end
 
 function Items.Watching()
-    return os.clock() < s_WatchUntil
+    return s_Watch:Active()
 end
 
 function Items.Run(action)
-    table.insert(s_Queue, action)
+    s_Queue:Add(action)
 end
 
 function Items.Bind(store)
     store:Bind("Items.Browser", Items.BrowserState, { "Quantity" })
-    store:Bind("Items.Actions", Items.Actions, { "KitQuantity", "BulkQuantity", "Eddies" })
+    store:Bind("Items.Actions", Items.Actions, { "KitQuantity", "BulkQuantity", "Eddies", "DropEddies" })
+    store:Bind("Items.Owned", Items.Owned.Mine, { "Amount", "Tier", "Sort", "HideEquipped" })
+    store:Bind("Items.Stash", Items.Owned.Box, { "Amount", "Tier", "Sort" })
 end
 
 function Items.Initialize()
+    Try("Owned items", Items.Owned.Initialize)
 end
 
-local function RunQueue(player)
-    local queue = s_Queue
-    s_Queue = {}
-    for _, action in ipairs(queue) do Try("Item action", action, player) end
+local function NotV(player)
+    local why = Player.NotV(player)
+    if not why then return false end
+
+    if s_Queue:Size() > 0 then
+        s_Queue:Clear()
+        Notify.Warning(L(why))
+    end
+    return true
 end
 
 function Items.Update(player)
-    if #s_Queue > 0 then RunQueue(player) end
+    local now = os.clock()
+    if NotV(player) then
+        if Items.Watching() then Try("Owned items", Items.Owned.Update, player, now) end
+        return
+    end
+
+    s_Queue:Flush(player)
     if not Items.Watching() then return end
 
     if not Items.Catalog.Loaded then Try("Item catalog", Items.Catalog.Step) end
-    Try("Item browser", Items.BrowserState.Update, player, os.clock())
+    Try("Item browser", Items.BrowserState.Update, player, now)
+    Try("Owned items", Items.Owned.Update, player, now)
 end
 
 function Items.Reset()
-    s_Queue = {}
+    s_Queue:Clear()
     Try("Item browser", Items.BrowserState.Reset)
+    Try("Owned items", Items.Owned.Reset)
 end
 
 function Items.Shutdown()
-    s_Queue = {}
+    s_Queue:Clear()
+    Try("Owned items", Items.Owned.Reset)
 end
 
 return Items

@@ -26,7 +26,7 @@ local function Refill(player)
 end
 
 function HealthBuffer.Update(player)
-    StatModifiers.Sync(OWNER, HealthBuffer.Enabled, HealthBuffer.Amount, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, HealthBuffer.Enabled, HealthBuffer.Amount, player, Build)
     if not HealthBuffer.Enabled then return end
 
     local now = os.clock()

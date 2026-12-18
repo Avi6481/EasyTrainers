@@ -1,7 +1,9 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local State = require("Core/State")
 local Style = require("Style/Style")
 local Themes = require("Style/Themes")
+local ThemeEffects = require("Style/ThemeEffects")
 local HighlightStyle = require("Widgets/Core/HighlightStyle")
 local ToggleStyle = require("Widgets/Toggle/ToggleStyle")
 local SliderStyle = require("Widgets/Slider/SliderStyle")
@@ -15,8 +17,16 @@ Theme.Keys = { "Accent", "Background", "BackgroundLight", "Text", "TextSoft", "T
 Theme.Settings = {
     Name = Themes[1].Id,
     Opacity = 100,
-    Custom = {}
+    Custom = {},
+    Effect = ThemeEffects.Effects[1],
+    RgbAccent = false,
+    RgbBackground = false,
+    RgbText = false,
+    RgbBorder = false,
+    RgbCycle = 6
 }
+
+Theme.Effects = ThemeEffects.Effects
 
 local TRANSITION_TIME = 0.25
 
@@ -42,8 +52,10 @@ local OVERLAYS = {
 
 local s_From = {}
 local s_To = {}
+local s_Base = {}
 local s_Progress = 1
 local s_Preview = nil
+local s_Effected = false
 
 local function ToHex(color)
     return string.format("%02X%02X%02X%02X", Draw.Channels(color))
@@ -98,16 +110,21 @@ end
 
 local function Displayed()
     local palette = {}
-    for _, key in ipairs(Theme.Keys) do palette[key] = Style[key] or s_To[key] end
+    for _, key in ipairs(Theme.Keys) do palette[key] = s_Base[key] or Style[key] or s_To[key] end
     return palette
+end
+
+local function SetBase(palette)
+    for _, key in ipairs(Theme.Keys) do s_Base[key] = palette[key] end
 end
 
 function Theme.Refresh(instant)
     s_To = Palette(s_Preview or Theme.Index())
 
-    if instant then
+    if instant or not Animation.Enabled then
         s_Progress = 1
-        Write(s_To)
+        SetBase(s_To)
+        if not s_Effected then Write(s_To) end
         return
     end
 
@@ -115,15 +132,38 @@ function Theme.Refresh(instant)
     s_Progress = 0
 end
 
-function Theme.Update(delta)
-    if s_Progress >= 1 then return end
+local function Blend(delta)
+    if s_Progress >= 1 then return false end
 
-    s_Progress = math.min(1, s_Progress + (delta / TRANSITION_TIME))
+    s_Progress = Animation.Enabled and math.min(1, s_Progress + (delta / TRANSITION_TIME)) or 1
     local t = Animation.EaseOut(s_Progress)
+    for _, key in ipairs(Theme.Keys) do s_Base[key] = Animation.LerpColor(s_From[key], s_To[key], t) end
+    return true
+end
 
-    local palette = {}
-    for _, key in ipairs(Theme.Keys) do palette[key] = Animation.LerpColor(s_From[key], s_To[key], t) end
-    Write(palette)
+function Theme.Update(delta, calm)
+    local blending = Blend(delta)
+
+    if State.Menu.Open and not calm and ThemeEffects.Live(Theme.Settings) then
+        if ThemeEffects.Due(delta) or blending or not s_Effected then
+            Write(ThemeEffects.Apply(s_Base, Theme.Settings, os.clock()))
+        end
+        s_Effected = true
+        return
+    end
+
+    if s_Effected then
+        s_Effected = false
+        ThemeEffects.Clear()
+        Write(s_Base)
+        return
+    end
+    if blending then Write(s_Base) end
+end
+
+function Theme.Jitter()
+    if not s_Effected then return 0, 0 end
+    return ThemeEffects.Jitter()
 end
 
 function Theme.Select(index)

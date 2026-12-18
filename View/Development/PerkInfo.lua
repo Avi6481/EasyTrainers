@@ -1,4 +1,5 @@
 local Icons = require("Core/Icons")
+local Doc = require("View/Doc")
 local Snapshot = require("Features/Development/Snapshot")
 
 local PerkInfo = {}
@@ -45,11 +46,9 @@ local function Cost(perk)
     return tip(key, { count = perk.Cost })
 end
 
-local function Header(doc, perk)
+local function Header(perk)
     local kind = perk.Milestone and "development.info.milestone" or "development.info.perk"
-    table.insert(doc, { Kind = "Eyebrow", Text = tip("development.info.eyebrow", { attribute = AttributeKey(perk), kind = kind }) })
-    table.insert(doc, { Kind = "Title", Text = perk.Name })
-    table.insert(doc, { Kind = "Separator" })
+    local doc = Doc.New(tip("development.info.eyebrow", { attribute = AttributeKey(perk), kind = kind }), perk.Name)
 
     if not perk.Attribute.Relic and perk.Required > 0 then
         table.insert(doc, {
@@ -62,6 +61,7 @@ local function Header(doc, perk)
 
     local costLabel = perk.MaxLevel > 1 and "development.info.costperlevel" or "development.info.cost"
     table.insert(doc, { Kind = "Row", Label = L(costLabel), Value = Cost(perk) })
+    return doc
 end
 
 local function Levels(doc, perk)
@@ -69,14 +69,14 @@ local function Levels(doc, perk)
 
     if perk.MaxLevel == 1 or Same(perk.Descriptions) then
         table.insert(doc, { Kind = "Heading", Text = L("development.info.effect"), Tone = level > 0 and "Strong" or "Soft" })
-        table.insert(doc, { Kind = "Text", Text = perk.Descriptions[1] or "" })
+        Doc.Text(doc, perk.Descriptions[1] or "")
         return
     end
 
     for index, text in ipairs(perk.Descriptions) do
         local owned = index <= level
         table.insert(doc, { Kind = "Heading", Text = tip("development.info.level", { level = index }), Tone = owned and "Strong" or "Soft" })
-        table.insert(doc, { Kind = "Text", Text = text, Tone = owned and "Text" or "Soft" })
+        Doc.Text(doc, text, owned and "Text" or "Soft")
     end
 end
 
@@ -101,8 +101,7 @@ local function Owned(perk)
 end
 
 local function Build(perk)
-    local doc = {}
-    Header(doc, perk)
+    local doc = Header(perk)
     Levels(doc, perk)
     Links(doc, "development.info.needs", perk.Parents, Maxed, "Check", "Lock")
     Links(doc, "development.info.unlocks", perk.Children, Owned, "Check", "ArrowRight")

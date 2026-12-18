@@ -4,6 +4,7 @@ local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
+local Math = require("Utils/Math")
 
 local Notification = {}
 
@@ -111,10 +112,7 @@ local function DrawEntry(entry, x, y, width, height, labelSize, textSize, progre
     local padX, padY = Scale.S(style.PaddingX), Scale.S(style.PaddingY)
 
     Draw.SetAlpha(entry.Alpha)
-    Draw.RectFilled(x + 2, y + 2, width - 2, height - 2, Style.Shadow, rounding)
-    Draw.RectFilled(x, y, width - 2, height - 2, Style.BackgroundLight, rounding)
-    Draw.LeftAccent(x, y, height - 2, accent, rounding, Scale.S(style.AccentWidth))
-    Draw.Rect(x, y, width - 2, height - 2, Style.Border, rounding, nil, 1)
+    Draw.Card(x, y, width, height, rounding, Style.BackgroundLight, accent, Scale.S(style.AccentWidth), Style.Shadow, Style.Border, 2)
 
     local barHeight = Scale.S(style.BarHeight)
     Draw.RectFilled(x + 8, y + height - barHeight - 5, (width - 18) * progress, barHeight, accent, 1)
@@ -168,7 +166,7 @@ function Notification.Draw()
             local slide = Scale.S(style.SlideDistance) * entry.Slide
             local x = Left(side, screenWidth, width, margin, slide)
             local y = top and (margin + offset) or (screenHeight - height - margin - offset)
-            Show(entry, x, y, width, height, labelSize, textSize, math.max(0, math.min(1, remaining / entry.Duration)))
+            Show(entry, x, y, width, height, labelSize, textSize, Math.Clamp(remaining / entry.Duration, 0, 1))
             offset = offset + height + Scale.S(style.Gap)
         end
     end

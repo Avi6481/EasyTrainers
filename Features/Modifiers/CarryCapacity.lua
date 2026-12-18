@@ -12,7 +12,7 @@ local function Build()
 end
 
 function CarryCapacity.Update(player)
-    StatModifiers.Sync(OWNER, CarryCapacity.Enabled, CarryCapacity.Amount, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, CarryCapacity.Enabled, CarryCapacity.Amount, player, Build)
 end
 
 return CarryCapacity

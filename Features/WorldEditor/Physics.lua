@@ -363,7 +363,7 @@ function Physics.Release(held, options)
     if held.Kind ~= "Ped" then return end
 
     if options.Ragdoll then
-        Safe(function() held.Entity:QueueEvent(CreateForceRagdollEvent(CName.new("EasyTrainer"))) end)
+        Impulse.Ragdoll(held.Entity)
     elseif options.SnapToGround then
         Physics.SnapToGround(held.Entity)
     end

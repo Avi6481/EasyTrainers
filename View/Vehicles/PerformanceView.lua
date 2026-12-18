@@ -2,6 +2,7 @@ local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local Notify = require("Utils/Notify")
+local Doc = require("View/Doc")
 local Performance = require("Features/Vehicles/Performance")
 
 local PerformanceView = {}
@@ -68,16 +69,9 @@ local function BuildDoc(stats)
     local name = stats.Name
     if not name or name == "" then name = L("vehicles.performance.stats.vehicle") end
 
-    local doc = {
-        { Kind = "Eyebrow", Text = L(stats.Enabled and "vehicles.performance.stats.tuned" or "vehicles.performance.stats.stock") },
-        { Kind = "Title", Text = name },
-        { Kind = "Separator" }
-    }
-    for _, row in ipairs(STAT_ROWS) do
-        local value = Change(stats.Stock[row.Key], stats[row.Key], row.Format)
-        if value then table.insert(doc, { Kind = "Row", Label = L(row.Label), Value = value }) end
-    end
-    table.insert(doc, { Kind = "Text", Text = L("vehicles.performance.stats.note"), Tone = "Dim" })
+    local doc = Doc.New(L(stats.Enabled and "vehicles.performance.stats.tuned" or "vehicles.performance.stats.stock"), name)
+    for _, row in ipairs(STAT_ROWS) do Doc.Row(doc, row.Label, Change(stats.Stock[row.Key], stats[row.Key], row.Format)) end
+    Doc.Text(doc, L("vehicles.performance.stats.note"), "Dim")
     return doc
 end
 
@@ -97,16 +91,13 @@ local function TuningDoc()
     if s_TuningDoc and not TuningChanged() then return s_TuningDoc end
 
     s_TuningValues = { Enabled = Performance.Enabled, AirControl = Performance.AirControl }
-    s_TuningDoc = {
-        { Kind = "Eyebrow", Text = L(Performance.Enabled and "vehicles.performance.stats.tuned" or "vehicles.performance.stats.stock") },
-        { Kind = "Title", Text = L("vehicles.performance.stats.yours") },
-        { Kind = "Separator" }
-    }
+    s_TuningDoc = Doc.New(L(Performance.Enabled and "vehicles.performance.stats.tuned" or "vehicles.performance.stats.stock"),
+        L("vehicles.performance.stats.yours"))
     for _, group in ipairs(GROUPS) do
         for _, entry in ipairs(group) do
             local value = Performance[entry.Name]
             s_TuningValues[entry.Name] = value
-            table.insert(s_TuningDoc, { Kind = "Row", Label = L(entry.Label), Value = string.format(entry.Format, value) })
+            Doc.Row(s_TuningDoc, entry.Label, string.format(entry.Format, value))
         end
     end
     table.insert(s_TuningDoc, {
@@ -114,7 +105,7 @@ local function TuningDoc()
         Label = L("vehicles.performance.aircontrol.label"),
         Value = L(Performance.AirControl and "vehicles.performance.stats.on" or "vehicles.performance.stats.off")
     })
-    table.insert(s_TuningDoc, { Kind = "Text", Text = L("vehicles.performance.stats.drive"), Tone = "Dim" })
+    Doc.Text(s_TuningDoc, L("vehicles.performance.stats.drive"), "Dim")
     return s_TuningDoc
 end
 

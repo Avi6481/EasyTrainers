@@ -6,7 +6,7 @@ local Locations = {
     Creators = {}
 }
 
-local FILE = "Data/Locations.json"
+local FILE = "Config/Locations.json"
 
 local function Read()
     local file = io.open(FILE, "r")

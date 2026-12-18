@@ -25,7 +25,7 @@ local function SheetItems(items)
     local converted = {}
     for index, item in ipairs(items) do
         if type(item) == "table" then
-            converted[index] = { Label = tostring(item.Label or ""), Detail = item.Detail or "", Tip = item.Tip or "" }
+            converted[index] = { Label = tostring(item.Label or ""), Detail = item.Detail or "", Tip = item.Tip or "", Group = item.Group }
         else
             converted[index] = { Label = tostring(item), Detail = "", Tip = "" }
         end

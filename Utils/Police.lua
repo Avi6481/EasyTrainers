@@ -1,4 +1,6 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
+local Math = require("Utils/Math")
 
 local Police = {}
 
@@ -41,13 +43,22 @@ function Police.GetLevel()
     return system and system:GetHeatStageAsInt() or 0
 end
 
+function Police.Ready()
+    local system = System()
+    if not system then return false end
+
+    local ready = Safe.Call(function() return system:IsSystemEnabled() and not system:IsSystemLocked() end)
+    if ready == nil then return true end
+    return ready
+end
+
 function Police.Clear()
     Logger.Log("Police: clearing wanted level")
     return Instruction(EPreventionSystemInstruction.Safe)
 end
 
 function Police.SetLevel(level)
-    level = math.max(0, math.min(MAX_LEVEL, math.floor(level)))
+    level = Math.Clamp(math.floor(level), 0, MAX_LEVEL)
     if level == 0 then return Police.Clear() end
     Logger.Log("Police: wanted level " .. level)
     return Instruction(EPreventionSystemInstruction.Active, level)

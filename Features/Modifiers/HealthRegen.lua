@@ -22,7 +22,7 @@ local function Build()
 end
 
 function HealthRegen.Update(player)
-    StatModifiers.Sync(OWNER, HealthRegen.Enabled, HealthRegen.Rate, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, HealthRegen.Enabled, HealthRegen.Rate, player, Build)
 end
 
 return HealthRegen

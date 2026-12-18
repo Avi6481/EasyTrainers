@@ -1,4 +1,5 @@
 local Icons = require("Core/Icons")
+local Doc = require("View/Doc")
 local SkillRewards = require("Features/Development/SkillRewards")
 local Snapshot = require("Features/Development/Snapshot")
 
@@ -53,7 +54,7 @@ local function Earned(doc, info, level)
     table.insert(doc, { Kind = "Heading", Text = L("development.skillinfo.earned") })
     for index, text in ipairs(order) do
         if index > EARNED_COUNT then
-            table.insert(doc, { Kind = "Text", Text = tip("development.skillinfo.more", { count = #order - EARNED_COUNT }), Tone = "Soft" })
+            Doc.Text(doc, tip("development.skillinfo.more", { count = #order - EARNED_COUNT }), "Soft")
             return
         end
 
@@ -70,15 +71,11 @@ end
 local function Build(skill, level, max)
     local info = SkillRewards.BySkill[skill.Id]
     local kind = skill.Type:find("Skill$") and "development.skillinfo.skill" or "development.skillinfo.progression"
-    local doc = {
-        { Kind = "Eyebrow", Text = L(kind) },
-        { Kind = "Title", Text = (info and info.Name) or L("development.skills." .. skill.Id:lower() .. ".label") },
-        { Kind = "Separator" },
-        { Kind = "Row", Label = L("development.skillinfo.max"), Value = tostring(max) }
-    }
+    local doc = Doc.New(L(kind), (info and info.Name) or L("development.skills." .. skill.Id:lower() .. ".label"))
+    Doc.Row(doc, "development.skillinfo.max", max)
     if not info then return doc end
 
-    if info.Description ~= "" then table.insert(doc, { Kind = "Text", Text = info.Description, Tone = "Soft" }) end
+    if info.Description ~= "" then Doc.Text(doc, info.Description, "Soft") end
     NextRewards(doc, info, level, max)
     Earned(doc, info, level)
     return doc

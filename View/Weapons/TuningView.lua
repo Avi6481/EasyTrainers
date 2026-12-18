@@ -1,6 +1,8 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Doc = require("View/Doc")
+local Math = require("Utils/Math")
 local Notify = require("Utils/Notify")
 local Tuning = require("Features/Weapons/Tuning")
 
@@ -58,10 +60,6 @@ local s_TuningValues = {}
 
 for name in pairs(Tuning.Ranges) do s_Refs[name] = Ref.Field(Tuning, name) end
 
-local function Round(value)
-    return math.floor((tonumber(value) or 0) + 0.5)
-end
-
 local function Change(stock, tuned, format)
     if not tuned then return nil end
 
@@ -73,25 +71,20 @@ end
 local function AddStatRow(doc, stats, row)
     if row.Ranged and not stats.Ranged then return end
 
-    local value = Change(stats.Stock[row.Key], stats[row.Key], row.Format)
-    if value then table.insert(doc, { Kind = "Row", Label = L(row.Label), Value = value }) end
+    Doc.Row(doc, row.Label, Change(stats.Stock[row.Key], stats[row.Key], row.Format))
 end
 
 local function Eyebrow(enabled)
-    return { Kind = "Eyebrow", Text = L(enabled and "weapons.tuning.stats.tuned" or "weapons.tuning.stats.stock") }
+    return L(enabled and "weapons.tuning.stats.tuned" or "weapons.tuning.stats.stock")
 end
 
 local function BuildDoc(stats)
     local name = stats.Name
     if not name or name == "" then name = L("weapons.tuning.stats.weapon") end
 
-    local doc = {
-        Eyebrow(stats.Enabled),
-        { Kind = "Title", Text = name },
-        { Kind = "Separator" }
-    }
+    local doc = Doc.New(Eyebrow(stats.Enabled), name)
     for _, row in ipairs(STAT_ROWS) do AddStatRow(doc, stats, row) end
-    table.insert(doc, { Kind = "Text", Text = L("weapons.tuning.stats.note"), Tone = "Dim" })
+    Doc.Text(doc, L("weapons.tuning.stats.note"), "Dim")
     return doc
 end
 
@@ -109,19 +102,15 @@ local function TuningDoc()
     if s_TuningDoc and not TuningChanged() then return s_TuningDoc end
 
     s_TuningValues = { Enabled = Tuning.Enabled }
-    s_TuningDoc = {
-        Eyebrow(Tuning.Enabled),
-        { Kind = "Title", Text = L("weapons.tuning.stats.yours") },
-        { Kind = "Separator" }
-    }
+    s_TuningDoc = Doc.New(Eyebrow(Tuning.Enabled), L("weapons.tuning.stats.yours"))
     for _, group in ipairs(GROUPS) do
         for _, entry in ipairs(group) do
             local value = Tuning[entry.Name]
             s_TuningValues[entry.Name] = value
-            table.insert(s_TuningDoc, { Kind = "Row", Label = L(entry.Label), Value = string.format(entry.Format, Round(value)) })
+            Doc.Row(s_TuningDoc, entry.Label, string.format(entry.Format, Math.Round(tonumber(value) or 0)))
         end
     end
-    table.insert(s_TuningDoc, { Kind = "Text", Text = L("weapons.tuning.stats.hold"), Tone = "Dim" })
+    Doc.Text(s_TuningDoc, L("weapons.tuning.stats.hold"), "Dim")
     return s_TuningDoc
 end
 
@@ -155,8 +144,8 @@ local function Summary(preset)
 
     local values = type(preset.Values) == "table" and preset.Values or {}
     summary = tip("weapons.tuning.presets.summary", {
-        damage = string.format("%d", Round(values.Damage or 100)),
-        firerate = string.format("%d", Round(values.FireRate or 100))
+        damage = string.format("%d", Math.Round(tonumber(values.Damage or 100) or 0)),
+        firerate = string.format("%d", Math.Round(tonumber(values.FireRate or 100) or 0))
     })
     s_Summaries[preset] = summary
     return summary

@@ -14,7 +14,7 @@ local function Build()
 end
 
 function DetectionSpeed.Update(player)
-    StatModifiers.Sync(OWNER, DetectionSpeed.Enabled, DetectionSpeed.Percent, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, DetectionSpeed.Enabled, DetectionSpeed.Percent, player, Build)
 end
 
 return DetectionSpeed

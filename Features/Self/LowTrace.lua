@@ -12,7 +12,7 @@ local function Build()
 end
 
 function LowTrace.Update(player)
-    StatModifiers.Sync(OWNER, LowTrace.Enabled, true, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, LowTrace.Enabled, true, player, Build)
 end
 
 return LowTrace

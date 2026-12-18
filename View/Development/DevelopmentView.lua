@@ -1,6 +1,8 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
+local Doc = require("View/Doc")
 local Dev = require("Features/Development/Dev")
 local Catalog = require("Features/Development/Catalog")
 local Development = require("Features/Development/Development")
@@ -40,9 +42,7 @@ end
 local function AttributeLinks()
     for _, attribute in ipairs(Dev.Attributes) do
         if not attribute.Relic or Snapshot.RelicUnlocked then
-            local key = "development.attributes." .. attribute.Id:lower()
-            Widgets.SubmenuButton(L(key .. ".label"), AttributeView.Menu(attribute), Badge(attribute))
-            Widgets.Tip(L(key .. ".tip"))
+            Rows.Link("development.attributes." .. attribute.Id:lower(), AttributeView.Menu(attribute), Badge(attribute))
         end
     end
 
@@ -91,17 +91,11 @@ local function RespecInfo()
     local signature = totals.Primary + (totals.Attribute * 1000) + (totals.Espionage * 1000000) + (relic and 0.5 or 0)
     if s_RespecDoc and s_RespecSignature == signature then return s_RespecDoc end
 
-    s_RespecDoc = {
-        { Kind = "Eyebrow", Text = L("development.forcerespec.eyebrow") },
-        { Kind = "Title", Text = L("development.forcerespec.title") },
-        { Kind = "Separator" },
-        { Kind = "Row", Label = L("development.points.perk.label"), Value = tostring(totals.Primary) },
-        { Kind = "Row", Label = L("development.points.attribute.label"), Value = tostring(totals.Attribute) }
-    }
-    if relic then
-        table.insert(s_RespecDoc, { Kind = "Row", Label = L("development.points.relic.label"), Value = tostring(totals.Espionage) })
-    end
-    table.insert(s_RespecDoc, { Kind = "Text", Text = L("development.forcerespec.note"), Tone = "Soft" })
+    s_RespecDoc = Doc.New(L("development.forcerespec.eyebrow"), L("development.forcerespec.title"))
+    Doc.Row(s_RespecDoc, "development.points.perk.label", totals.Primary)
+    Doc.Row(s_RespecDoc, "development.points.attribute.label", totals.Attribute)
+    if relic then Doc.Row(s_RespecDoc, "development.points.relic.label", totals.Espionage) end
+    Doc.Text(s_RespecDoc, L("development.forcerespec.note"), "Soft")
     s_RespecSignature = signature
     return s_RespecDoc
 end
@@ -122,16 +116,14 @@ local function View()
     MoneyInput()
 
     Widgets.Break(L("development.options"))
-    Widgets.Toggle(L("development.forcebuy.label"), s_ForceBuy)
-    Widgets.Tip(L("development.forcebuy.tip"))
+    Rows.Toggle("development.forcebuy", s_ForceBuy)
 
     if Widgets.HoldButton(L("development.maxeverything.label")) then
         Development.Queue(Attributes.MaxEverything, Development.ForceBuy)
     end
     Widgets.Tip(L("development.maxeverything.tip"))
 
-    if Widgets.HoldButton(L("development.forcerespec.label")) then Development.Queue(ForceRespec.Run) end
-    Widgets.Tip(L("development.forcerespec.tip"))
+    Rows.Button("development.forcerespec", ForceRespec.Run, true, Development.Queue)
     Widgets.Info(RespecInfo)
 end
 

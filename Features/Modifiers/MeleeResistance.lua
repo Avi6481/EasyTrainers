@@ -14,7 +14,7 @@ local function Build()
 end
 
 function MeleeResistance.Update(player)
-    StatModifiers.Sync(OWNER, MeleeResistance.Enabled, MeleeResistance.Percent, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, MeleeResistance.Enabled, MeleeResistance.Percent, player, Build)
 end
 
 return MeleeResistance

@@ -18,6 +18,7 @@ local Attachments = require("Features/WorldEditor/Attachments")
 local Scene = require("Features/WorldEditor/Scene")
 local Clipboard = require("Features/WorldEditor/Clipboard")
 local ContextMenu = require("Features/WorldEditor/ContextMenu")
+local Screen = require("Utils/Screen")
 
 local Hud = {
     ShowInfo = true,
@@ -54,7 +55,6 @@ local MARKER_ALPHA = 0.8
 local LINK_ALPHA = 0.7
 local SELECTION_TAG_WIDTH = 80
 local SELECTION_TEXT_WIDTH = 300
-local LINK_NAME_WIDTH = 180
 local CHILD_COLOR = 0xFF8CE65A
 local PARENT_COLOR = 0xFF3CC8FF
 local PANEL_PADDING = 10
@@ -63,7 +63,6 @@ local PANEL_ALPHA = 0.6
 local BOX_ALPHA = 0.85
 local COLLISION_REFRESH = 0.5
 local STALE_TIME = 0.5
-local PROJECT_LIMIT = 4
 local EDGES = {
     { 1, 2 }, { 2, 4 }, { 4, 3 }, { 3, 1 },
     { 5, 6 }, { 6, 8 }, { 8, 7 }, { 7, 5 },
@@ -95,10 +94,6 @@ end
 
 local function Tagged(tag, color, text)
     return { Segment(tag, color, 0, nil, nil, SELECTION_TAG_WIDTH), Segment(text, "Text", 0, nil, SELECTION_TEXT_WIDTH) }
-end
-
-local function IsController()
-    return State.Device.Device == State.Devices.Controller
 end
 
 local KeyText = Controls.KeyText
@@ -181,13 +176,13 @@ local function PendingRows(pending, hints)
 end
 
 local function SelectionRows()
-    local hints = IsController() and PadHints() or KeyHints()
+    local hints = State.IsController() and PadHints() or KeyHints()
     local pending = ContextMenu.Pending()
     if pending then return PendingRows(pending, hints) end
 
     local selected = Selection.GetAll()
     if #selected == 0 then return {}, nil end
-    local shortcuts = not IsController()
+    local shortcuts = not State.IsController()
 
     if #selected == 1 then
         local only = selected[1]
@@ -243,11 +238,11 @@ local function CameraRows()
 end
 
 local function GameTime()
-    local ok, text = pcall(function()
+    local text = Safe(function()
         local time = Game.GetTimeSystem():GetGameTime()
         return string.format("%02d:%02d:%02d", time:Hours(), time:Minutes(), time:Seconds())
     end)
-    return ok and text or "--:--:--"
+    return text or "--:--:--"
 end
 
 local function ActiveCameraText(camera)
@@ -399,22 +394,6 @@ local function TargetColor()
     if target then return Picker.Kind(target.Kind).Color end
     if Inspector.Hit then return Picker.Kinds.Surface.Color end
     return IDLE_COLOR
-end
-
-local function Projector(width, height)
-    local system = Game.GetCameraSystem()
-    return function(point)
-        local ok, projected = pcall(function() return system:ProjectPoint(Vector4.new(point.x, point.y, point.z, 1.0)) end)
-        if not ok or not projected then return nil end
-
-        local x, y, w = projected.x, projected.y, projected.w
-        if w and w ~= 0 then
-            if w < 0 then return nil end
-            x, y = x / w, y / w
-        end
-        if math.abs(x) > PROJECT_LIMIT or math.abs(y) > PROJECT_LIMIT then return nil end
-        return width * 0.5 * (1 + x), height * 0.5 * (1 - y)
-    end
 end
 
 local function FocusEntity()
@@ -627,7 +606,7 @@ function Hud.Update()
         frame.TargetColor = TargetColor()
     end
     if Hud.ShowControls then
-        local controller = IsController()
+        local controller = State.IsController()
         if ContextMenu.IsOpen() then
             frame.Controls = MenuControls(controller)
         else
@@ -635,7 +614,7 @@ function Hud.Update()
         end
     end
 
-    WorldOverlay(frame, Projector(width, height))
+    WorldOverlay(frame, Screen.Projector(width, height))
     s_Frame = frame
 end
 
@@ -652,12 +631,6 @@ local function Color(token)
     if token == "Text" then return Style.Text end
     if token == "Muted" then return Draw.ScaleAlpha(Style.TextDisabled, MUTED_ALPHA) end
     return token
-end
-
-local function ShadowText(x, y, color, text, size, alpha)
-    alpha = alpha or 1
-    Draw.Text(x + 1, y + 1, Draw.ScaleAlpha(SHADOW_COLOR, alpha), text, size)
-    Draw.Text(x, y, Draw.ScaleAlpha(color, alpha), text, size)
 end
 
 local function Prepare(row, size)
@@ -693,14 +666,13 @@ local function DrawPanel(rows, x, y, size, lineHeight, rightAligned, accent)
     local panelHeight = #rows * step - Scale.S(LINE_GAP) + padding * 2
     local left = rightAligned and (x - panelWidth) or x
     local rounding = Scale.S(CARD_ROUNDING)
-    Draw.RectFilled(left, y, panelWidth, panelHeight, Draw.ScaleAlpha(Style.BackgroundDark, PANEL_ALPHA), rounding)
-    if accent then Draw.LeftAccent(left, y, panelHeight, accent, rounding, Scale.S(CARD_ACCENT)) end
+    Draw.Card(left, y, panelWidth, panelHeight, rounding, Draw.ScaleAlpha(Style.BackgroundDark, PANEL_ALPHA), accent, inset)
 
     local cursorY = y + padding
     for _, row in ipairs(rows) do
         local cursorX = rightAligned and (left + panelWidth - padding - RowWidth(row)) or (left + padding + inset)
         for _, segment in ipairs(row) do
-            ShadowText(cursorX, cursorY, Color(segment.Color), segment.Shown, size)
+            Draw.ShadowText(cursorX, cursorY, Color(segment.Color), segment.Shown, size, SHADOW_COLOR, 1)
             cursorX = cursorX + segment.Width + Scale.S(segment.Gap)
         end
         cursorY = cursorY + step
@@ -724,27 +696,27 @@ local function DrawCard(frame, width, height, size, lineHeight, delta)
     local x = width - Scale.S(MARGIN) - cardWidth
     local y = height - Scale.S(MARGIN) - cardHeight
     local rounding = Scale.S(CARD_ROUNDING)
+    local fill = Draw.ScaleAlpha(Style.BackgroundDark, CARD_ALPHA * alpha)
 
-    Draw.RectFilled(x, y, cardWidth, cardHeight, Draw.ScaleAlpha(Style.BackgroundDark, CARD_ALPHA * alpha), rounding)
-    Draw.LeftAccent(x, y, cardHeight, Draw.ScaleAlpha(card.Color, alpha), rounding, accent)
+    Draw.Card(x, y, cardWidth, cardHeight, rounding, fill, Draw.ScaleAlpha(card.Color, alpha), accent)
 
     local contentX = x + padding + accent
     local contentWidth = cardWidth - padding * 2 - accent
     local cursorY = y + padding
 
-    ShadowText(contentX, cursorY, card.Color, card.Label, size, alpha)
+    Draw.ShadowText(contentX, cursorY, card.Color, card.Label, size, SHADOW_COLOR, alpha)
     if card.Distance then
-        ShadowText(contentX + contentWidth - Draw.TextSize(card.Distance, size), cursorY, Color("Muted"), card.Distance, size, alpha)
+        Draw.ShadowText(contentX + contentWidth - Draw.TextSize(card.Distance, size), cursorY, Color("Muted"), card.Distance, size, SHADOW_COLOR, alpha)
     end
     cursorY = cursorY + lineHeight + gap
 
-    ShadowText(contentX, cursorY, Style.Text, Draw.FitText(card.Title or "-", contentWidth, size), size, alpha)
+    Draw.ShadowText(contentX, cursorY, Style.Text, Draw.FitText(card.Title or "-", contentWidth, size), size, SHADOW_COLOR, alpha)
     cursorY = cursorY + lineHeight + gap + Scale.S(4)
 
     local labelWidth = contentWidth * 0.3
     for _, row in ipairs(card.Rows) do
-        ShadowText(contentX, cursorY, Color("Muted"), row[1], size, alpha)
-        ShadowText(contentX + labelWidth, cursorY, Style.Text, Draw.FitText(row[2], contentWidth - labelWidth, size), size, alpha)
+        Draw.ShadowText(contentX, cursorY, Color("Muted"), row[1], size, SHADOW_COLOR, alpha)
+        Draw.ShadowText(contentX + labelWidth, cursorY, Style.Text, Draw.FitText(row[2], contentWidth - labelWidth, size), size, SHADOW_COLOR, alpha)
         cursorY = cursorY + lineHeight + gap
     end
 end
@@ -858,6 +830,7 @@ function Hud.Draw()
     local previous = Draw.GetAlpha()
     Draw.SetAlpha(1)
 
+    -- imgui needs the window ended even when drawing fails, so the error waits until after EndWindow
     local ok, err = true, nil
     if Draw.BeginWindow("##EasyTrainerWorldEditorHud", 0, 0, width, height) then
         ok, err = pcall(DrawContents, frame, width, height, Animation.Delta())

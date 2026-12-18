@@ -5,6 +5,7 @@ local Scale = require("Style/Scale")
 local Navigation = require("Navigation/Navigation")
 local NavigationStyle = require("Navigation/NavigationStyle")
 local Highlight = require("Widgets/Core/Highlight")
+local Math = require("Utils/Math")
 
 local Submenu = {}
 
@@ -53,14 +54,6 @@ function Submenu.Close()
     return true
 end
 
-function Submenu.IsRoot()
-    return #s_Stack <= 1
-end
-
-function Submenu.Depth()
-    return #s_Stack
-end
-
 function Submenu.Current()
     local page = s_Stack[#s_Stack]
     return page and page.Menu or nil
@@ -88,7 +81,7 @@ function Submenu.UpdateTransition()
 end
 
 function Submenu.TransitionAlpha()
-    return math.max(0, math.min(1, s_Transition))
+    return Math.Clamp(s_Transition, 0, 1)
 end
 
 return Submenu

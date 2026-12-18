@@ -1,4 +1,4 @@
-local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 
 local Repair = {
     Auto = false
@@ -15,16 +15,9 @@ local PARTS = {
     "door_f_l_destruction", "door_f_r_destruction"
 }
 
-local s_NextAuto = 0
-local s_Failed = {}
+local Try = Safe.Tracker("Vehicle repair ")
 
-local function Try(name, callback)
-    local ok, err = pcall(callback)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log("Vehicle repair " .. name .. " failed: " .. tostring(err))
-    end
-end
+local s_NextAuto = 0
 
 local function Visuals(vehicle)
     Try("dents", function() vehicle:DestructionResetGrid() end)
@@ -58,10 +51,10 @@ function Repair.Fix(vehicle)
 end
 
 local function Hurt(vehicle)
-    local ok, health = pcall(function()
+    local health = Safe.Call(function()
         return Game.GetStatPoolsSystem():GetStatPoolValue(vehicle:GetEntityID(), gamedataStatPoolType.Health, true)
     end)
-    return ok and type(health) == "number" and health < FULL_HEALTH
+    return type(health) == "number" and health < FULL_HEALTH
 end
 
 function Repair.Update(vehicle, now)

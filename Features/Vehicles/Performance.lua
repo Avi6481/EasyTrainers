@@ -1,5 +1,10 @@
-local Input = require("Core/Input")
+local Group = require("Core/Group")
 local Impulse = require("Utils/Impulse")
+local List = require("Utils/List")
+local Math = require("Utils/Math")
+local Records = require("Utils/Records")
+local Text = require("Utils/Text")
+local Controls = require("Features/Vehicles/Controls")
 
 local Performance = {
     Enabled = false,
@@ -59,20 +64,10 @@ local s_AirOriginal = nil
 local s_Stock = {}
 local s_Stats = nil
 local s_NextStats = 0
-local s_WatchUntil = 0
+local s_Watch = Group.Watch(WATCH_TIME)
 
 local function Clamp(name, value)
-    local range = Performance.Ranges[name]
-    value = tonumber(value) or range.Stock
-    return math.max(range.Min, math.min(range.Max, value))
-end
-
-local function Trim(text)
-    return (tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""))
-end
-
-local function RecordKey(recordID)
-    return tostring(recordID.hash) .. ":" .. tostring(recordID.length)
+    return Math.InRange(Performance.Ranges[name], value)
 end
 
 local function SetFlat(flat, value)
@@ -95,7 +90,7 @@ local function RestoreRecords()
 end
 
 local function ScaleFlat(recordID, field, scale)
-    local recordKey = RecordKey(recordID)
+    local recordKey = Records.Key(recordID)
     local key = recordKey .. field
     local original = s_Originals[key]
     if not original then
@@ -113,7 +108,7 @@ end
 local function StockFlat(recordID, field)
     if not recordID then return nil end
 
-    local original = s_Originals[RecordKey(recordID) .. field]
+    local original = s_Originals[Records.Key(recordID) .. field]
     if original then return original.Value end
 
     local value = TweakDB:GetFlat(TweakDBID.new(recordID, "." .. field))
@@ -148,7 +143,7 @@ local function ApplyRecords(record)
         local recordID = ids[flat.Source]
         local scale = FlatScale(flat)
         if recordID and scale ~= 1 and ScaleFlat(recordID, flat.Field, scale) then
-            records[RecordKey(recordID)] = recordID
+            records[Records.Key(recordID)] = recordID
         end
     end
     for _, recordID in pairs(records) do UpdateRecord(recordID) end
@@ -280,18 +275,6 @@ local function Assisting()
     return Performance.Acceleration > 0 or Performance.TopSpeedBonus > 0 or Performance.Downforce > 0 or Performance.Braking > 0
 end
 
-local function ThrottleHeld()
-    return Input.KeyDown(Input.VK.W) or Input.ButtonDown(Input.Button.RightTrigger)
-end
-
-local function BrakeHeld()
-    return Input.KeyDown(Input.VK.S) or Input.ButtonDown(Input.Button.LeftTrigger)
-end
-
-local function Push(vehicle, direction, amount)
-    Impulse.Push(vehicle, direction.x * amount, direction.y * amount, direction.z * amount)
-end
-
 local function ExtraAcceleration(stock, speed)
     local extra = Clamp("Acceleration", Performance.Acceleration)
     if not stock.TopSpeed or stock.TopSpeed <= 0 then return extra end
@@ -312,24 +295,24 @@ local function Assist(vehicle, stock, delta)
 
     local downforce = Clamp("Downforce", Performance.Downforce)
     if downforce > 0 and speed > 0 then
-        Push(vehicle, vehicle:GetWorldUp(), -stock.Mass * downforce * math.min(1, speed / DOWNFORCE_FULL_SPEED) * delta)
+        Impulse.Along(vehicle, vehicle:GetWorldUp(), -stock.Mass * downforce * math.min(1, speed / DOWNFORCE_FULL_SPEED) * delta)
     end
 
-    if ThrottleHeld() and speed >= 0 then
+    if Controls.Gas() > 0 and speed >= 0 then
         local extra = ExtraAcceleration(stock, speed)
-        if extra > 0 then Push(vehicle, forward, stock.Mass * extra * delta) end
-    elseif BrakeHeld() and speed > MIN_BRAKE_SPEED then
+        if extra > 0 then Impulse.Along(vehicle, forward, stock.Mass * extra * delta) end
+    elseif Controls.Brake() > 0 and speed > MIN_BRAKE_SPEED then
         local braking = math.min(Clamp("Braking", Performance.Braking), speed / math.max(delta, MIN_DELTA))
-        if braking > 0 then Push(vehicle, forward, -stock.Mass * braking * delta) end
+        if braking > 0 then Impulse.Along(vehicle, forward, -stock.Mass * braking * delta) end
     end
 end
 
 function Performance.Watch()
-    s_WatchUntil = os.clock() + WATCH_TIME
+    s_Watch:Touch()
 end
 
 function Performance.Active()
-    return Performance.Enabled or s_AppliedHash ~= nil or s_AirId ~= nil or os.clock() < s_WatchUntil
+    return Performance.Enabled or s_AppliedHash ~= nil or s_AirId ~= nil or s_Watch:Active()
 end
 
 function Performance.GetStats()
@@ -342,7 +325,7 @@ function Performance.ResetValues()
 end
 
 function Performance.SavePreset(name)
-    name = Trim(name)
+    name = Text.Trim(name)
     if name == "" then name = tip("vehicles.performance.presets.default", { count = #Performance.Presets + 1 }) end
 
     local values = { AirControl = Performance.AirControl == true }
@@ -362,17 +345,12 @@ function Performance.LoadPreset(preset)
 end
 
 function Performance.DeletePreset(preset)
-    for index, saved in ipairs(Performance.Presets) do
-        if saved == preset then
-            table.remove(Performance.Presets, index)
-            return
-        end
-    end
+    List.Remove(Performance.Presets, preset)
 end
 
-function Performance.Update(vehicle, delta, now)
+function Performance.Update(vehicle, delta, now, pushing)
     local hash = vehicle and vehicle:GetRecordID().hash or nil
-    if now < s_WatchUntil then RefreshStats(vehicle, hash, now) end
+    if s_Watch:Active(now) then RefreshStats(vehicle, hash, now) end
 
     if not Performance.Enabled then
         Release()
@@ -386,7 +364,7 @@ function Performance.Update(vehicle, delta, now)
 
     SyncRecords(vehicle, hash)
     SyncAir(vehicle)
-    Assist(vehicle, Stock(vehicle, hash), delta or 0)
+    if pushing then Assist(vehicle, Stock(vehicle, hash), delta or 0) end
 end
 
 function Performance.Reset()

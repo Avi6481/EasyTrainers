@@ -12,7 +12,7 @@ local function Build()
 end
 
 function JumpHeight.Update(player)
-    StatModifiers.Sync(OWNER, JumpHeight.Enabled, JumpHeight.Multiplier, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, JumpHeight.Enabled and JumpHeight.Multiplier > 1, JumpHeight.Multiplier, player, Build)
 end
 
 return JumpHeight

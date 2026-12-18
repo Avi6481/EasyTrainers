@@ -3,20 +3,28 @@ local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local World = require("Features/World/World")
 local Time = require("Features/World/Time")
+local SlowMotion = require("Features/World/SlowMotion")
+local Rows = require("View/Rows")
 
 local TimeView = {}
 
 local KEY = "time."
+local Row = Rows.Prefix(KEY)
 
 local s_Clock = { Hours = 0, Minutes = 0, Seconds = 0 }
 local s_Hour = Ref.Field(s_Clock, "Hours")
 local s_Minute = Ref.Field(s_Clock, "Minutes")
 local s_Second = Ref.Field(s_Clock, "Seconds")
 local s_SkipDays = Ref.Field(Time, "SkipDays")
+local s_SkipHours = Ref.Field(Time, "SkipHours")
 local s_SkipStep = Ref.Field(Time, "SkipStep")
 local s_DaySpeed = Ref.Field(Time, "DaySpeed")
 local s_NightSpeed = Ref.Field(Time, "NightSpeed")
 local s_LapseSpeed = Ref.Field(Time, "LapseSpeed")
+local s_SlowMotion = Ref.Field(SlowMotion, "Enabled")
+local s_SlowScale = Ref.Field(SlowMotion, "Scale")
+local s_Smooth = Ref.Field(Time, "Smooth")
+local s_Glide = Ref.Field(Time, "Glide")
 local s_Modes = {}
 local s_Shown = { Signature = -1, Text24 = "", Text12 = "" }
 local s_PresetTimes = {}
@@ -55,17 +63,10 @@ local function PresetTime(hours)
     return text
 end
 
-local function Toggle(key, mode)
-    Widgets.Toggle(L(KEY .. key .. ".label"), Mode(mode))
-    Widgets.Tip(L(KEY .. key .. ".tip"))
-end
-
 local function Current()
     local shown = Shown(Time.Clock())
-    Widgets.ValueRow(L(KEY .. "current24.label"), shown.Text24)
-    Widgets.Tip(L(KEY .. "current24.tip"))
-    Widgets.ValueRow(L(KEY .. "current12.label"), shown.Text12)
-    Widgets.Tip(L(KEY .. "current12.tip"))
+    Row.Value("current24", shown.Text24)
+    Row.Value("current12", shown.Text12)
 end
 
 local function SetTime()
@@ -74,10 +75,8 @@ local function SetTime()
 
     local changed = Widgets.SliderInt(L(KEY .. "hour.label"), s_Hour, 0, 23, 1, "%02d")
     if Widgets.Selected() then Widgets.Tip(tip(KEY .. "hour.tip", { time = Format12(s_Clock.Hours, 0, 0) })) end
-    changed = Widgets.SliderInt(L(KEY .. "minute.label"), s_Minute, 0, 59, 1, "%02d") or changed
-    Widgets.Tip(L(KEY .. "minute.tip"))
-    changed = Widgets.SliderInt(L(KEY .. "second.label"), s_Second, 0, 59, 1, "%02d") or changed
-    Widgets.Tip(L(KEY .. "second.tip"))
+    changed = Row.SliderInt("minute", s_Minute, 0, 59, 1, "%02d") or changed
+    changed = Row.SliderInt("second", s_Second, 0, 59, 1, "%02d") or changed
 
     if changed then Time.SetClock(s_Clock.Hours, s_Clock.Minutes, s_Clock.Seconds) end
 end
@@ -85,29 +84,39 @@ end
 local function Presets()
     Widgets.Break(L(KEY .. "presets"))
     for _, preset in ipairs(Time.Presets) do
-        if Widgets.ValueRow(L(KEY .. preset.Key .. ".label"), PresetTime(preset.Hours), true) then Time.Preset(preset.Hours) end
+        local label = L(KEY .. preset.Key .. ".label")
+        if Widgets.ValueRow(label, PresetTime(preset.Hours), true) then Time.Preset(preset.Hours, preset.Key) end
         Widgets.Tip(L(KEY .. preset.Key .. ".tip"))
     end
 end
 
 local function Skip()
     Widgets.Break(L(KEY .. "skip"))
+    if Widgets.NumberActionInt(L(KEY .. "skiphours.label"), s_SkipHours, 1, 23, 1, "%d") then Time.SkipHoursNow() end
+    Widgets.Tip(L(KEY .. "skiphours.tip"))
     if Widgets.NumberActionInt(L(KEY .. "skipdays.label"), s_SkipDays, 1, 100, 1, "%d") then Time.Skip() end
     Widgets.Tip(L(KEY .. "skipdays.tip"))
-    Widgets.SliderInt(L(KEY .. "skipspeed.label"), s_SkipStep, 100, 5000, 100, "%d")
-    Widgets.Tip(L(KEY .. "skipspeed.tip"))
+    Row.SliderInt("skipspeed", s_SkipStep, 100, 5000, 100, "%d")
 end
 
 local function Speed()
     Widgets.Break(L(KEY .. "speed"))
-    Toggle("freeze", "Freeze")
-    Toggle("sync", "Sync")
-    Widgets.SliderFloat(L(KEY .. "dayspeed.label"), s_DaySpeed, 1, 10, 0.5, "%.1fx", Mode("DayEnabled"))
-    Widgets.Tip(L(KEY .. "dayspeed.tip"))
-    Widgets.SliderFloat(L(KEY .. "nightspeed.label"), s_NightSpeed, 1, 10, 0.5, "%.1fx", Mode("NightEnabled"))
-    Widgets.Tip(L(KEY .. "nightspeed.tip"))
-    Widgets.SliderInt(L(KEY .. "lapse.label"), s_LapseSpeed, 1, 64, 1, "%dx", Mode("LapseEnabled"))
-    Widgets.Tip(L(KEY .. "lapse.tip"))
+    Row.Toggle("freeze", Mode("Freeze"))
+    Row.Toggle("sync", Mode("Sync"))
+    Row.SliderFloat("dayspeed", s_DaySpeed, 1, 10, 0.5, "%.1fx", Mode("DayEnabled"))
+    Row.SliderFloat("nightspeed", s_NightSpeed, 1, 10, 0.5, "%.1fx", Mode("NightEnabled"))
+    Row.SliderInt("lapse", s_LapseSpeed, 1, 64, 1, "%dx", Mode("LapseEnabled"))
+end
+
+local function WorldSpeed()
+    Widgets.Break(L(KEY .. "worldspeed"))
+    Row.SliderFloat("slowmo", s_SlowScale, 0.1, 0.9, 0.1, "%.1fx", s_SlowMotion)
+end
+
+local function Options()
+    Widgets.Break(L(KEY .. "options"))
+    Row.Toggle("smooth", s_Smooth)
+    Row.SliderFloat("glide", s_Glide, 0.5, 5, 0.5, "%.1f s")
 end
 
 local function View()
@@ -118,6 +127,8 @@ local function View()
     Presets()
     Skip()
     Speed()
+    WorldSpeed()
+    Options()
 end
 
 TimeView.Menu = Submenu.Create("time.title", View)

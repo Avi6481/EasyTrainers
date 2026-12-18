@@ -1,6 +1,8 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
+local Text = require("Utils/Text")
 local WorldEditor = require("Features/WorldEditor/WorldEditor")
 local Scene = require("Features/WorldEditor/Scene")
 local Attachments = require("Features/WorldEditor/Attachments")
@@ -34,21 +36,6 @@ local s_ChildMenus = {}
 local EntityView
 local ChildrenView
 
-local function Pressed(key)
-    local pressed = Widgets.Button(L(key .. ".label"))
-    Widgets.Tip(L(key .. ".tip"))
-    return pressed
-end
-
-local function UniqueLabels()
-    local seen = {}
-    return function(label)
-        seen[label] = (seen[label] or 0) + 1
-        if seen[label] == 1 then return label end
-        return string.format("%s (%d)", label, seen[label])
-    end
-end
-
 local function Indent(depth)
     if depth == 0 then return "" end
     return string.rep("    ", depth - 1) .. "  - "
@@ -79,11 +66,6 @@ local function EntityRow(depth, entity, name, hash, label)
     Widgets.Tip(L("worldeditor.scene.row.tip"))
 end
 
-local function Empty(key)
-    Widgets.ValueRow(L(key .. ".label"), "")
-    Widgets.Tip(L(key .. ".tip"))
-end
-
 local function Transform(depth, pose)
     for key in pairs(s_Edit) do s_Edit[key] = pose[key] end
 
@@ -92,15 +74,13 @@ local function Transform(depth, pose)
     for _, axis in ipairs(AXES) do
         local key = keys[axis]
         local center = pose.Local and 0 or pose[axis]
-        local moved = Widgets.SliderFloat(L(key .. ".label"), s_EditRefs[axis], center - POSITION_WINDOW, center + POSITION_WINDOW, POSITION_STEP, "%.2f m")
-        Widgets.Tip(L(key .. ".tip"))
+        local moved = Rows.SliderFloat(key, s_EditRefs[axis], center - POSITION_WINDOW, center + POSITION_WINDOW, POSITION_STEP, "%.2f m")
         changed = moved or changed
     end
 
     Widgets.Break(L("worldeditor.edit.rotation"))
     for _, angle in ipairs(ANGLES) do
-        local turned = Widgets.SliderFloat(L(angle.Key .. ".label"), s_EditRefs[angle.Field], -180, 180, 1, "%.0f deg")
-        Widgets.Tip(L(angle.Key .. ".tip"))
+        local turned = Rows.SliderFloat(angle.Key, s_EditRefs[angle.Field], -180, 180, 1, "%.0f deg")
         changed = turned or changed
     end
 
@@ -113,12 +93,12 @@ end
 local function CopyRows(depth, link)
     Widgets.Break(L("worldeditor.edit.copy"))
     if link then
-        if Pressed("worldeditor.edit.copytoparent") then WorldEditor.Run(function() Editing.Duplicate(depth, "Parent") end) end
-    elseif Pressed("worldeditor.edit.duplicate") then
+        if Rows.Button("worldeditor.edit.copytoparent") then WorldEditor.Run(function() Editing.Duplicate(depth, "Parent") end) end
+    elseif Rows.Button("worldeditor.edit.duplicate") then
         WorldEditor.Run(function() Editing.Duplicate(depth) end)
     end
-    if Pressed("worldeditor.edit.copyaschild") then WorldEditor.Run(function() Editing.Duplicate(depth, "Child") end) end
-    if Pressed("worldeditor.edit.copytoclipboard") then WorldEditor.Run(function() Editing.CopyFocus(depth) end) end
+    if Rows.Button("worldeditor.edit.copyaschild") then WorldEditor.Run(function() Editing.Duplicate(depth, "Child") end) end
+    if Rows.Button("worldeditor.edit.copytoclipboard") then WorldEditor.Run(function() Editing.CopyFocus(depth) end) end
 end
 
 local function SaveRow(depth)
@@ -133,8 +113,8 @@ end
 
 local function RemoveRows(depth, focus, link)
     Widgets.Break("")
-    if link and Pressed("worldeditor.edit.detach") then WorldEditor.Run(function() Editing.DetachFocus(depth) end) end
-    if Pressed(focus.Placed and "worldeditor.edit.delete" or "worldeditor.edit.remove") then
+    if link and Rows.Button("worldeditor.edit.detach") then WorldEditor.Run(function() Editing.DetachFocus(depth) end) end
+    if Rows.Button(focus.Placed and "worldeditor.edit.delete" or "worldeditor.edit.remove") then
         WorldEditor.Run(function() Editing.DeleteFocus(depth) end)
     end
 end
@@ -144,7 +124,7 @@ EntityView = function(depth)
 
     local focus = Scene.GetFocus(depth)
     if not focus then
-        Empty("worldeditor.edit.gone")
+        Rows.Empty("worldeditor.edit.gone")
         return
     end
 
@@ -158,14 +138,11 @@ EntityView = function(depth)
         end
         Widgets.Tip(L("worldeditor.edit.attachedto.tip"))
     end
-    if children > 0 then
-        Widgets.SubmenuButton(L("worldeditor.edit.attachedprops.label"), ChildMenu(depth), tostring(children))
-        Widgets.Tip(L("worldeditor.edit.attachedprops.tip"))
-    end
+    if children > 0 then Rows.Link("worldeditor.edit.attachedprops", ChildMenu(depth), tostring(children)) end
     if link or children > 0 then Widgets.Break(L(link and "worldeditor.edit.offset.title" or "worldeditor.edit.position.title")) end
 
     if not focus.Pose then
-        Empty("worldeditor.edit.loading")
+        Rows.Empty("worldeditor.edit.loading")
         return
     end
 
@@ -181,11 +158,11 @@ ChildrenView = function(depth)
     local focus = Scene.GetFocus(depth)
     local children = focus and Attachments.ChildrenOf(focus.Hash) or {}
     if #children == 0 then
-        Empty("worldeditor.edit.nochildren")
+        Rows.Empty("worldeditor.edit.nochildren")
         return
     end
 
-    local label = UniqueLabels()
+    local label = Text.UniqueLabels()
     for _, child in ipairs(children) do EntityRow(depth + 1, child.Child, child.Name, child.ChildHash, label(child.Name)) end
 end
 
@@ -194,17 +171,16 @@ local function View()
 
     local rows = Scene.Rows
     if #rows == 0 then
-        Empty("worldeditor.scene.empty")
+        Rows.Empty("worldeditor.scene.empty")
         return
     end
 
-    local label = UniqueLabels()
+    local label = Text.UniqueLabels()
     for _, row in ipairs(rows) do EntityRow(1, row.Entity, row.Name, row.Hash, label(Indent(row.Depth) .. row.Name)) end
 
     Widgets.Break(L("worldeditor.scene.cleanup"))
-    if Pressed("worldeditor.scene.detachall") then WorldEditor.Run(Editing.DetachAll) end
-    if Widgets.HoldButton(L("worldeditor.scene.deleteall.label")) then WorldEditor.Run(Editing.DeleteAll) end
-    Widgets.Tip(L("worldeditor.scene.deleteall.tip"))
+    if Rows.Button("worldeditor.scene.detachall") then WorldEditor.Run(Editing.DetachAll) end
+    Rows.Button("worldeditor.scene.deleteall", Editing.DeleteAll, true, WorldEditor.Run)
 end
 
 SceneView.Menu = Submenu.Create("worldeditor.scene.label", View)

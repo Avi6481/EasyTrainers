@@ -1,3 +1,4 @@
+local Safe = require("Core/Safe")
 local GameText = require("Utils/GameText")
 local Inventory = require("Utils/Inventory")
 
@@ -11,20 +12,14 @@ Specials.List = {
     { Key = "sihil", Record = "Items.Preset_Sword_Sihil", Fallback = "Sihil" }
 }
 
-local MISSING = "Label Not Found"
-
 local s_Names = {}
 
 function Specials.Name(special)
     local name = s_Names[special.Key]
     if name then return name end
 
-    local ok, display = pcall(function()
-        local record = TweakDBInterface.GetItemRecord(TweakDBID.new(special.Record))
-        return record and record:DisplayName() or nil
-    end)
-    name = ok and display and GameText.FromName(display, nil) or nil
-    if not name or name == "" or name == MISSING then name = special.Fallback end
+    local data = Safe.Call(function() return TweakDBInterface.GetItemRecord(TweakDBID.new(special.Record)) end)
+    name = GameText.RecordName(data, special.Fallback)
     s_Names[special.Key] = name
     return name
 end

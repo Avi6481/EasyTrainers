@@ -1,6 +1,9 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Doc = require("View/Doc")
+local Rows = require("View/Rows")
+local Text = require("Utils/Text")
 local WorldEditor = require("Features/WorldEditor/WorldEditor")
 local PropCatalog = require("Features/WorldEditor/PropCatalog")
 local PropSpawner = require("Features/WorldEditor/PropSpawner")
@@ -17,17 +20,7 @@ local s_ResultsFor = nil
 local s_CategoryMenus = {}
 local s_GroupMenus = {}
 local s_ClassMenus = {}
-local s_Badges = {}
 local s_Docs = setmetatable({}, { __mode = "k" })
-
-local function Badge(count)
-    local badge = s_Badges[count]
-    if not badge then
-        badge = tostring(count)
-        s_Badges[count] = badge
-    end
-    return badge
-end
 
 local function CountTip(count)
     if Widgets.Selected() then Widgets.Tip(tip("worldeditor.spawn.count", { count = count })) end
@@ -67,13 +60,9 @@ local function PropInfo(entry)
     if cached and cached.Version == version and cached.Preview == preview and cached.Mesh == mesh then return cached.Doc end
 
     local pending = L(preview and "worldeditor.spawn.info.loading" or "worldeditor.spawn.info.previewoff")
-    local doc = {
-        { Kind = "Eyebrow", Text = entry.Category },
-        { Kind = "Title", Text = entry.Name },
-        { Kind = "Separator" }
-    }
+    local doc = Doc.New(entry.Category, entry.Name)
     for _, row in ipairs(InfoRows(entry, card, pending)) do table.insert(doc, row) end
-    table.insert(doc, { Kind = "Text", Text = entry.Path, Tone = "Dim" })
+    Doc.Text(doc, entry.Path, "Dim")
 
     s_Docs[entry] = { Version = version, Preview = preview, Mesh = mesh, Doc = doc }
     return doc
@@ -110,7 +99,7 @@ local function CategoryView(category)
         return
     end
     for _, group in ipairs(category.Groups) do
-        Widgets.SubmenuButton(group.Name, GroupMenu(category, group), Badge(#group.Props))
+        Widgets.SubmenuButton(group.Name, GroupMenu(category, group), Text.Count(#group.Props))
         CountTip(#group.Props)
     end
 end
@@ -132,12 +121,11 @@ end
 local function VehiclesView()
     WorldEditor.LoadCatalog()
     if not VehicleCatalog.IsLoaded() then
-        Widgets.ValueRow(L("worldeditor.spawn.vehicleloading.label"), "")
-        Widgets.Tip(L("worldeditor.spawn.vehicleloading.tip"))
+        Rows.Empty("worldeditor.spawn.vehicleloading")
         return
     end
     for _, class in ipairs(VehicleCatalog.GetClasses()) do
-        Widgets.SubmenuButton(class.Name, ClassMenu(class), Badge(#class.Vehicles))
+        Widgets.SubmenuButton(class.Name, ClassMenu(class), Text.Count(#class.Vehicles))
         CountTip(#class.Vehicles)
     end
 end
@@ -162,8 +150,7 @@ local function View()
 
     if results then
         if #results == 0 then
-            Widgets.ValueRow(L("worldeditor.spawn.none.label"), "")
-            Widgets.Tip(L("worldeditor.spawn.none.tip"))
+            Rows.Empty("worldeditor.spawn.none")
             return
         end
         PropList(results)
@@ -171,17 +158,15 @@ local function View()
     end
 
     if not PropCatalog.IsLoaded() then
-        Widgets.ValueRow(L("worldeditor.spawn.loading.label"), "")
-        Widgets.Tip(L("worldeditor.spawn.loading.tip"))
+        Rows.Empty("worldeditor.spawn.loading")
         return
     end
 
-    Widgets.SubmenuButton(L("worldeditor.spawn.vehicles.label"), s_VehiclesMenu, VehicleCatalog.IsLoaded() and Badge(VehicleCatalog.Count()) or nil)
-    Widgets.Tip(L("worldeditor.spawn.vehicles.tip"))
+    Rows.Link("worldeditor.spawn.vehicles", s_VehiclesMenu, VehicleCatalog.IsLoaded() and Text.Count(VehicleCatalog.Count()) or nil)
 
     Widgets.Break(tip("worldeditor.spawn.categories", { count = PropCatalog.Count() }))
     for _, category in ipairs(PropCatalog.GetCategories()) do
-        Widgets.SubmenuButton(category.Name, CategoryMenu(category), Badge(category.Count))
+        Widgets.SubmenuButton(category.Name, CategoryMenu(category), Text.Count(category.Count))
         CountTip(category.Count)
     end
 end

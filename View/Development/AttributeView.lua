@@ -57,7 +57,8 @@ local function AttributeSlider(attribute)
 end
 
 local function Actions(attribute)
-    if Widgets.Button(L("development.maxall.label")) then
+    -- a hold on purpose, as one press it maxed the whole tree for free with force buy on and there was no clean way back
+    if Widgets.HoldButton(L("development.maxall.label")) then
         Development.Queue(Perks.MaxAll, attribute, Development.ForceBuy)
     end
     Widgets.Tip(L(attribute.Relic and "development.maxall.relictip" or "development.maxall.tip"))

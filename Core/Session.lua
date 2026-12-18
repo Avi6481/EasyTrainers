@@ -1,4 +1,5 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 
 local Session = {}
 
@@ -15,10 +16,9 @@ local s_NextCheck = 0
 local s_Listeners = {}
 
 local function PreGame()
-    local ok, result = pcall(function()
+    return Safe.Call(function()
         return GetSingleton("inkMenuScenario"):GetSystemRequestsHandler():IsPreGame()
-    end)
-    return ok and result == true
+    end) == true
 end
 
 local function Loaded()
@@ -33,6 +33,8 @@ local function Notify(loaded, reason)
     for _, callback in ipairs(s_Listeners) do callback(loaded) end
 end
 
+-- loading a save from in game crashed for some players, so the session ends as soon as the load starts
+-- and the trainer waits for the new player instead of holding on to the old save
 local function End(reason)
     s_Loading = true
     s_LoadingUntil = os.clock() + LOAD_TIMEOUT

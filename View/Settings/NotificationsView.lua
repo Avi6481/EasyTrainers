@@ -3,10 +3,12 @@ local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local Notify = require("Utils/Notify")
 local Notification = require("Panels/Notification/Notification")
+local Rows = require("View/Rows")
 
 local NotificationsView = {}
 
 local KEY = "settings.notifications."
+local Row = Rows.Prefix(KEY)
 
 local POSITIONS = { "Auto", "TopLeft", "TopCenter", "TopRight", "BottomLeft", "BottomCenter", "BottomRight" }
 
@@ -25,11 +27,7 @@ local s_Positions = nil
 local function Positions()
     if s_Positions then return s_Positions end
 
-    s_Positions = {}
-    for index, position in ipairs(POSITIONS) do
-        local key = KEY .. "positions." .. position:lower()
-        s_Positions[index] = { Label = L(key .. ".label"), Tip = L(key .. ".tip") }
-    end
+    s_Positions = Rows.Choices(POSITIONS, KEY .. "positions.", { Lower = true, Tips = true })
     return s_Positions
 end
 
@@ -40,12 +38,9 @@ local function Preview(preview)
 end
 
 local function View()
-    Widgets.Toggle(L("layout.notifications.label"), s_Enabled)
-    Widgets.Tip(L("layout.notifications.tip"))
-    Widgets.Dropdown(L(KEY .. "position.label"), s_Position, Positions())
-    Widgets.Tip(L(KEY .. "position.tip"))
-    Widgets.SliderFloat(L(KEY .. "duration.label"), s_Duration, 1, 10, 0.5, "%.1fs")
-    Widgets.Tip(L(KEY .. "duration.tip"))
+    Rows.Toggle("layout.notifications", s_Enabled)
+    Row.Dropdown("position", s_Position, Positions())
+    Row.SliderFloat("duration", s_Duration, 1, 10, 0.5, "%.1fs")
 
     Widgets.Break(L(KEY .. "preview"))
     for _, preview in ipairs(PREVIEWS) do Preview(preview) end

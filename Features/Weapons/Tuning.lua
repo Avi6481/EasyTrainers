@@ -1,4 +1,9 @@
+local Safe = require("Core/Safe")
+local Group = require("Core/Group")
+local List = require("Utils/List")
+local Math = require("Utils/Math")
 local StatModifiers = require("Utils/StatModifiers")
+local Text = require("Utils/Text")
 local Weapon = require("Utils/Weapon")
 
 local Tuning = {
@@ -77,21 +82,10 @@ local s_Keys = { Right = {}, Left = {} }
 local s_Live = { Right = false, Left = false }
 local s_Stats = nil
 local s_NextStats = 0
-local s_WatchUntil = 0
-
-local function Clamp(name, value)
-    local range = Tuning.Ranges[name]
-    value = tonumber(value) or range.Stock
-    value = math.max(range.Min, math.min(range.Max, value))
-    return math.floor(value + 0.5)
-end
+local s_Watch = Group.Watch(WATCH_TIME)
 
 local function Value(name)
-    return Clamp(name, Tuning[name])
-end
-
-local function Trim(text)
-    return (tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+    return Math.InRange(Tuning.Ranges[name], Tuning[name], true)
 end
 
 local function AddEntries(entries, tunable)
@@ -154,8 +148,8 @@ local function GetStat(system, statsID, stat)
 end
 
 local function Stat(system, statsID, stat)
-    local ok, value = pcall(GetStat, system, statsID, stat)
-    if ok and type(value) == "number" then return value end
+    local value = Safe.Call(GetStat, system, statsID, stat)
+    if type(value) == "number" then return value end
     return nil
 end
 
@@ -242,11 +236,11 @@ local function Release()
 end
 
 function Tuning.Watch()
-    s_WatchUntil = os.clock() + WATCH_TIME
+    s_Watch:Touch()
 end
 
 function Tuning.Active()
-    return Tuning.Enabled or s_Live.Right or s_Live.Left or os.clock() < s_WatchUntil
+    return Tuning.Enabled or s_Live.Right or s_Live.Left or s_Watch:Active()
 end
 
 function Tuning.Stats()
@@ -258,7 +252,7 @@ function Tuning.ResetValues()
 end
 
 function Tuning.SavePreset(name)
-    name = Trim(name)
+    name = Text.Trim(name)
     if name == "" then name = tip("weapons.tuning.presets.default", { count = #Tuning.Presets + 1 }) end
 
     local values = {}
@@ -272,23 +266,18 @@ function Tuning.LoadPreset(preset)
     if type(values) ~= "table" then return end
 
     for _, tunable in ipairs(TUNABLES) do
-        if values[tunable.Name] ~= nil then Tuning[tunable.Name] = Clamp(tunable.Name, values[tunable.Name]) end
+        if values[tunable.Name] ~= nil then Tuning[tunable.Name] = Math.InRange(Tuning.Ranges[tunable.Name], values[tunable.Name], true) end
     end
 end
 
 function Tuning.DeletePreset(preset)
-    for index, saved in ipairs(Tuning.Presets) do
-        if saved == preset then
-            table.remove(Tuning.Presets, index)
-            return
-        end
-    end
+    List.Remove(Tuning.Presets, preset)
 end
 
 function Tuning.Update(_, now)
     local version = ValuesVersion()
     for _, side in ipairs(SIDES) do SyncSide(side, version) end
-    if now < s_WatchUntil then RefreshStats(now) end
+    if s_Watch:Active(now) then RefreshStats(now) end
 end
 
 function Tuning.Reset()

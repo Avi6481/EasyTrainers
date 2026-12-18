@@ -68,6 +68,7 @@ local function View()
     local rows = Rows()
     Widgets.Break(L(KEY .. "add"))
     for _, row in ipairs(rows) do
+        -- changing the amount used to hand out ammo right away, it only gives on a click now
         if Widgets.NumberActionInt(row.Name, row.Add, 1, 999, 10, "%d") then Give(row) end
         Widgets.Tip(row.AddTip)
     end

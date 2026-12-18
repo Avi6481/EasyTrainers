@@ -1,5 +1,6 @@
 local Input = require("Core/Input")
 local State = require("Core/State")
+local Math = require("Utils/Math")
 local Notify = require("Utils/Notify")
 local Controls = require("Features/WorldEditor/Controls")
 local Physics = require("Features/WorldEditor/Physics")
@@ -36,16 +37,8 @@ local s_GroundHeld = false
 local Safe = Entities.Safe
 local SameEntity = Entities.Same
 
-local function Clamp(value, minimum, maximum)
-    return math.max(minimum, math.min(maximum, value))
-end
-
-local function Distance(a, b)
-    return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2)
-end
-
 local function InputAllowed()
-    return not (State.Menu.Open and State.Menu.Cursor) and not Controls.Blocked()
+    return not State.CursorShown() and not Controls.Blocked()
 end
 
 local function IsDown(action)
@@ -53,10 +46,7 @@ local function IsDown(action)
 end
 
 local function Axis(positive, negative)
-    local value = 0
-    if IsDown(positive) then value = value + 1 end
-    if IsDown(negative) then value = value - 1 end
-    return value
+    return Math.Axis(IsDown(positive), IsDown(negative))
 end
 
 local function EntityRotation(entity)
@@ -144,7 +134,7 @@ local function StartCarry(target)
     s_Carry = {
         Target = target,
         Held = Physics.Hold(entity, target.Kind),
-        Distance = Clamp(Distance(FreeCam.GetPosition(), position), MIN_DISTANCE, MAX_DISTANCE),
+        Distance = Math.Clamp(Math.Distance(FreeCam.GetPosition(), position), MIN_DISTANCE, MAX_DISTANCE),
         Rotation = EntityRotation(entity),
         CameraYaw = (FreeCam.GetRotation()),
         Collision = DisableCollision(entity)
@@ -225,11 +215,11 @@ end
 
 local function Carry(delta, yaw, pitch, grounded)
     local wheel = Wheel()
-    if wheel ~= 0 then s_Carry.Distance = Clamp(s_Carry.Distance * (WHEEL_STEP ^ wheel), MIN_DISTANCE, MAX_DISTANCE) end
+    if wheel ~= 0 then s_Carry.Distance = Math.Clamp(s_Carry.Distance * (WHEEL_STEP ^ wheel), MIN_DISTANCE, MAX_DISTANCE) end
     local push = NudgeInput()
     if push ~= 0 then
         local scale = DISTANCE_RATE ^ (push * FreeCam.SpeedMultiplier * delta)
-        s_Carry.Distance = Clamp(s_Carry.Distance * scale, MIN_DISTANCE, MAX_DISTANCE)
+        s_Carry.Distance = Math.Clamp(s_Carry.Distance * scale, MIN_DISTANCE, MAX_DISTANCE)
     end
 
     local cameraYaw = FreeCam.GetRotation()

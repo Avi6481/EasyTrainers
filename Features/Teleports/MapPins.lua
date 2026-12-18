@@ -1,6 +1,7 @@
 local GameText = require("Utils/GameText")
 local JsonHelper = require("Core/JsonHelper")
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 
 local MapPins = {
     Ready = false,
@@ -46,8 +47,9 @@ local SECTIONS = {
     { Id = "Quests", Group = "Activities", Mode = ACTIVE, Key = "quests", Breaks = true, Variants = { "DefaultQuestVariant", "QuestionMarkVariant", "ExclamationMarkVariant" } }
 }
 
-local FILE = "Data/MapPins.json"
-local CAPTURED = "Data/CapturedPins.json"
+local FILE = "Config/MapPins.json"
+local CAPTURED = "Config/CapturedPins.json"
+local OLD_CAPTURED = "Data/CapturedPins.json"
 local TARGETS = { "Map", "World", "Minimap" }
 local FAST_TRAVEL = "FastTravelVariant"
 local METRO = "Zzz17_NCARTVariant"
@@ -69,16 +71,14 @@ local function Readable(name)
 end
 
 local function VariantLabel(name, value)
-    local ok, key = pcall(MappinUIUtils.MappinToString, value)
-    local label = ok and GameText.FromName(key, nil) or nil
+    local key = Safe.Call(MappinUIUtils.MappinToString, value)
+    local label = key and GameText.FromName(key, nil) or nil
     if not label or label == "" or label:find("UI%-MappinTypes") then label = Readable(name) end
     return label
 end
 
 local function Variant(name)
-    local ok, value = pcall(function() return gamedataMappinVariant[name] end)
-    if ok then return value end
-    return nil
+    return Safe.Call(function() return gamedataMappinVariant[name] end)
 end
 
 local function BuildLookup()
@@ -110,8 +110,8 @@ local function ReadPins(path)
 end
 
 local function List(call)
-    local ok, list = pcall(call)
-    if ok and type(list) == "table" then return list end
+    local list = Safe.Call(call)
+    if type(list) == "table" then return list end
     return {}
 end
 
@@ -173,8 +173,8 @@ local function FastTravel(state, system)
     if not fastTravel or not s_ByName[FAST_TRAVEL] then return end
 
     for _, point in ipairs(List(function() return fastTravel:GetFastTravelPoints() end)) do
-        local ok, pin = pcall(function() return system:GetMappin(point.mappinID) end)
-        if ok and pin then
+        local pin = Safe.Call(function() return system:GetMappin(point.mappinID) end)
+        if pin then
             local position = pin:GetWorldPosition()
             local kind = (point:IsSubway() and s_ByName[METRO]) or s_ByName[FAST_TRAVEL]
             Add(state, kind, {
@@ -210,7 +210,7 @@ local function Listed(kind, status, undiscovered)
 end
 
 local function VendorName(hash)
-    local ok, text = pcall(function()
+    local text = Safe.Call(function()
         local entry = Game.GetJournalManager():GetEntry(hash)
         if not entry then return nil end
         local id = entry:GetId()
@@ -219,7 +219,7 @@ local function VendorName(hash)
         if not record then return nil end
         return GameText.Get(record:LocalizedName(), nil)
     end)
-    if ok and text and not text:find("^LocKey") then return text end
+    if text and not text:find("^LocKey") then return text end
     return nil
 end
 
@@ -285,7 +285,12 @@ end
 local function Prepare()
     if not s_ByName then BuildLookup() end
     if not s_Data then s_Data = ReadPins(FILE) end
-    if not s_Captured then s_Captured = ReadPins(CAPTURED) end
+    if not s_Captured then
+        s_Captured = ReadPins(CAPTURED)
+        -- the data files moved into Config so mod managers stop skipping the folder,
+        -- pins captured before that still sit in Data
+        if #s_Captured == 0 then s_Captured = ReadPins(OLD_CAPTURED) end
+    end
 end
 
 function MapPins.Collect(undiscovered)

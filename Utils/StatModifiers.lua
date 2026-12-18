@@ -85,6 +85,10 @@ function StatModifiers.Sync(owner, enabled, key, targetID, build)
     StatModifiers.Add(owner, targetID, key, build())
 end
 
+function StatModifiers.SyncPlayer(owner, enabled, key, player, build)
+    StatModifiers.Sync(owner, enabled, key, player:GetEntityID(), build)
+end
+
 function StatModifiers.RemoveAll()
     s_Dropped = {}
     local owners = {}

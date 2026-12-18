@@ -12,7 +12,7 @@ local function Build()
 end
 
 function ExtraHealth.Update(player)
-    StatModifiers.Sync(OWNER, ExtraHealth.Enabled, ExtraHealth.Amount, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, ExtraHealth.Enabled, ExtraHealth.Amount, player, Build)
 end
 
 return ExtraHealth

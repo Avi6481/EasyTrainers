@@ -1,7 +1,9 @@
 *.log
 db.sqlite3
 Config/*
-!Config/.gitkeep
+!Config/Locations.json
+!Config/MapPins.json
+!Config/GameFacts/
 CHANGELOG-2.4.md
 /Settings.json
 /Options.json

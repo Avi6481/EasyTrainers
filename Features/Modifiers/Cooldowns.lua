@@ -95,7 +95,7 @@ local function SyncStats(player, key, enabled)
     local ability = ABILITIES[key]
     if not ability.Stats then return end
     if not ability.Build then ability.Build = BuildStats(ability) end
-    StatModifiers.Sync("Cooldowns." .. key, enabled, 1, player:GetEntityID(), ability.Build)
+    StatModifiers.SyncPlayer("Cooldowns." .. key, enabled, 1, player, ability.Build)
 end
 
 local function RefillPool(ability)
@@ -105,6 +105,8 @@ local function RefillPool(ability)
         return
     end
 
+    -- topping these up every tick replayed the recharge sound over and over,
+    -- so the stats slow the drain instead and this only refills when nearly empty
     local value = StatPools.Get(pool)
     if value and value < ability.Below then StatPools.Set(pool, 100) end
 end

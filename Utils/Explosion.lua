@@ -1,9 +1,8 @@
-local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 
 local Explosion = {}
 
 local s_Records = {}
-local s_Failed = false
 
 local function Record(attack)
     local record = s_Records[attack]
@@ -14,22 +13,19 @@ local function Record(attack)
     return record or nil
 end
 
-function Explosion.At(player, position, attack, duration)
+local function Spawn(effect, record, weapon, player, position, duration)
+    effect:SpawnExplosionAttack(record, weapon, player, player, Vector4.new(position.x, position.y, position.z, 1), duration or 0.05)
+end
+
+function Explosion.At(player, position, attack, duration, weapon)
     local record = position and Record(attack)
     if not record then return false end
 
     local effect = GetSingleton("gameAttack_GameEffect")
     if not effect then return false end
 
-    local weapon = player:GetActiveWeapon()
-    local ok, err = pcall(function()
-        effect:SpawnExplosionAttack(record, weapon, player, player, Vector4.new(position.x, position.y, position.z, 1), duration or 0.05)
-    end)
-    if not ok and not s_Failed then
-        s_Failed = true
-        Logger.Log("Explosion failed: " .. tostring(err))
-    end
-    return ok
+    weapon = weapon or player:GetActiveWeapon()
+    return Safe.Try("Explosion", Spawn, effect, record, weapon, player, position, duration)
 end
 
 return Explosion

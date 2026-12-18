@@ -1,31 +1,21 @@
+local Doc = require("View/Doc")
 local Catalog = require("Features/Items/Catalog")
 local ItemBrowserState = require("Features/Items/ItemBrowserState")
 
 local ItemInfo = {}
 
+local Row = Doc.Rows("items.info.")
+
 local s_Docs = setmetatable({}, { __mode = "k" })
 local s_Sections = {}
-
-local function Row(doc, key, value, tone)
-    if value == nil or value == "" then return end
-    table.insert(doc, { Kind = "Row", Label = L("items.info." .. key), Value = tostring(value), Tone = tone })
-end
 
 local function Owned(doc, owned)
     Row(doc, "owned", owned > 0 and ("x" .. tostring(owned)) or L("items.info.no"), owned > 0 and "Strong" or "Soft")
 end
 
-local function Head(doc, item)
-    table.insert(doc, { Kind = "Title", Text = item.Name })
-    table.insert(doc, { Kind = "Separator" })
-    if item.Icon then table.insert(doc, { Kind = "Image", Image = item.Icon }) end
-end
-
 local function Tail(doc, item)
-    if item.Description and item.Description ~= "" then
-        table.insert(doc, { Kind = "Text", Text = item.Description, Tone = "Soft" })
-    end
-    table.insert(doc, { Kind = "Text", Text = item.Id, Tone = "Dim" })
+    if item.Description and item.Description ~= "" then Doc.Text(doc, item.Description, "Soft") end
+    Doc.Text(doc, item.Id, "Dim")
 end
 
 local function Eyebrow(item)
@@ -39,8 +29,7 @@ local function Category(item)
 end
 
 local function Build(item, owned)
-    local doc = { { Kind = "Eyebrow", Text = Eyebrow(item) } }
-    Head(doc, item)
+    local doc = Doc.New(Eyebrow(item), item.Name)
     Row(doc, "category", Category(item))
     Row(doc, "group", L(item.Group))
     Row(doc, "quality", item.QualityName)
@@ -61,8 +50,7 @@ function ItemInfo.Get(item)
 end
 
 local function Essential(title, item, owned, summary)
-    local doc = { { Kind = "Eyebrow", Text = L("items.info.essential") } }
-    Head(doc, item)
+    local doc = Doc.New(L("items.info.essential"), item.Name)
     Row(doc, "section", L(title))
     Row(doc, "group", L("items.essentials.groups." .. item.Group:lower()))
     Owned(doc, owned)

@@ -1,3 +1,5 @@
+local Safe = require("Core/Safe")
+
 local Weapon = {}
 
 local REFRESH = 0.2
@@ -30,8 +32,8 @@ local function Clear(hand)
 end
 
 local function Read(hand, player, system, slot)
-    local ok, item = pcall(function() return system:GetItemInSlot(player, slot) end)
-    if not ok or not item then return Clear(hand) end
+    local item = Safe.Call(function() return system:GetItemInSlot(player, slot) end)
+    if not item then return Clear(hand) end
 
     local data = item:GetItemData()
     local id = item:GetItemID()
@@ -68,8 +70,8 @@ end
 
 function Weapon.Name(hand)
     if not hand.Data then return nil end
-    local ok, name = pcall(function() return hand.Data:GetNameAsString() end)
-    if ok and name and name ~= "" then return name end
+    local name = Safe.Call(function() return hand.Data:GetNameAsString() end)
+    if name and name ~= "" then return name end
     return hand.Record
 end
 

@@ -11,7 +11,7 @@ local function Build()
 end
 
 function InfiniteStamina.Update(player)
-    StatModifiers.Sync(OWNER, InfiniteStamina.Enabled, true, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, InfiniteStamina.Enabled, true, player, Build)
 end
 
 return InfiniteStamina

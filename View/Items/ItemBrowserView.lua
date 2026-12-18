@@ -1,6 +1,10 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
+local List = require("Utils/List")
+local Math = require("Utils/Math")
+local Text = require("Utils/Text")
 local Items = require("Features/Items/Items")
 local ItemInfo = require("View/Items/ItemInfo")
 
@@ -13,12 +17,9 @@ local MIN_QUANTITY = 1
 local SEARCH_LIMIT = 250
 local OWNED_SORT = 4
 local SORTS = { "name", "qualityhigh", "qualitylow", "owned" }
-local ACTION_KEYS = { Add = "add", Remove = "remove", RemoveAll = "removeall" }
+local ACTION_KEYS = { Add = "add", Remove = "remove", RemoveAll = "removeall", Drop = "drop", DropMine = "dropmine" }
 
-local function ByName(first, second)
-    if first.Order ~= second.Order then return first.Order < second.Order end
-    return first.Id < second.Id
-end
+local ByName = List.ByOrderId
 
 local SORTERS = {
     name = ByName,
@@ -50,7 +51,6 @@ local s_Categories = {}
 local s_ListPages = {}
 local s_Version = nil
 local s_Progress = {}
-local s_Counts = {}
 local s_RecentHeading = nil
 local s_RecentCount = nil
 
@@ -75,15 +75,6 @@ local function Fresh()
     end
 end
 
-local function Count(value)
-    local text = s_Counts[value]
-    if text then return text end
-
-    text = tostring(value)
-    s_Counts[value] = text
-    return text
-end
-
 local function Percent()
     local percent = math.floor((Catalog.Progress or 0) * 100)
     local text = s_Progress[percent]
@@ -99,8 +90,7 @@ local function Loading()
         Fresh()
         return false
     end
-    Widgets.ValueRow(L("items.loading.label"), Percent())
-    Widgets.Tip(L("items.loading.tip"))
+    Rows.Value("items.loading", Percent())
     return true
 end
 
@@ -158,7 +148,7 @@ end
 local function Visible(page)
     local source = Source(page)
     local qualities = Qualities(page, source)
-    page.Quality = math.max(1, math.min(page.Quality, #qualities))
+    page.Quality = Math.Clamp(page.Quality, 1, #qualities)
     if page.Result and page.ResultQuality == page.Quality and page.ResultCraftable == page.Craftable and page.ResultSort == s_Sort.Index
         and page.ResultChanges == State.Changes and page.ResultReady == State.Ready then
         return page.Result
@@ -197,8 +187,7 @@ end
 local function SortItems()
     if s_Items.Sort then return s_Items.Sort end
 
-    local items = {}
-    for index, key in ipairs(SORTS) do items[index] = { Label = L("items.sort." .. key), Tip = "" } end
+    local items = Rows.Choices(SORTS, "items.sort.")
     s_Items.Sort = items
     return items
 end
@@ -219,47 +208,57 @@ local function Value(owned)
     return text
 end
 
-local function Empty(key)
-    Widgets.ValueRow(L(key .. ".label"), "")
-    Widgets.Tip(L(key .. ".tip"))
+function ItemBrowserView.Controls()
+    Rows.Dropdown("items.action", s_ActionRef, ActionItems())
+    Rows.SliderInt("items.quantity", s_QuantityRef, MIN_QUANTITY, State.MAX_QUANTITY, 1)
 end
 
-function ItemBrowserView.Controls()
-    Widgets.Dropdown(L("items.action.label"), s_ActionRef, ActionItems())
-    Widgets.Tip(L("items.action.tip"))
-    Widgets.SliderInt(L("items.quantity.label"), s_QuantityRef, MIN_QUANTITY, State.MAX_QUANTITY, 1)
-    Widgets.Tip(L("items.quantity.tip"))
+local function RowTip(item)
+    if item.UsedAtOnce then return "items.row.usedatonce" end
+    if item.QuestWear then return "items.row.questwear" end
+    return "items.row.tip"
+end
+
+local function Press(item)
+    Items.Run(function(player) State.Apply(player, item) end)
 end
 
 function ItemBrowserView.Row(item, info)
     Values()
-    if Widgets.ValueRow(item.Name, Value(State.Count(item)), true) then
-        Items.Run(function(player) State.Apply(player, item) end)
+    if not item.Story then
+        if Widgets.ValueRow(item.Name, Value(State.Count(item)), true) then Press(item) end
+        Widgets.Tip(L(RowTip(item)))
+    elseif State.Removing() then
+        Widgets.ValueRow(item.Name, L("items.row.quest"), false)
+        Widgets.Tip(L("items.row.questlocked"))
+    else
+        if Widgets.HoldButton(item.Name) then Press(item) end
+        Widgets.Tip(L("items.row.questadd"))
     end
-    Widgets.Tip(L("items.row.tip"))
     if Widgets.Selected() then State.Focus(item) end
     Widgets.Info(info or ItemInfo.Get, item)
 end
 
 local function Body(page)
     ItemBrowserView.Controls()
-    Widgets.Dropdown(L("items.quality.label"), page.QualityRef, Qualities(page, Source(page)))
-    Widgets.Tip(L("items.quality.tip"))
-    Widgets.Toggle(L("items.craftable.label"), page.CraftableRef)
-    Widgets.Tip(L("items.craftable.tip"))
-    Widgets.Dropdown(L("items.sort.label"), s_SortRef, SortItems())
-    Widgets.Tip(L("items.sort.tip"))
+    Rows.Dropdown("items.quality", page.QualityRef, Qualities(page, Source(page)))
+    Rows.Toggle("items.craftable", page.CraftableRef)
+    Rows.Dropdown("items.sort", s_SortRef, SortItems())
 
     local items = Visible(page)
-    local apply = "items.applyall." .. ACTION_KEYS[State.Action]
-    if Widgets.HoldButton(L(apply .. ".label")) then
-        Items.Run(function(player) State.ApplyAll(player, items) end)
+    if State.Dropping() then
+        Rows.Empty("items.dropnote")
+    else
+        local apply = "items.applyall." .. ACTION_KEYS[State.Action]
+        if Widgets.HoldButton(L(apply .. ".label")) then
+            Items.Run(function(player) State.ApplyAll(player, items) end)
+        end
+        Widgets.Tip(L(apply .. ".tip"))
     end
-    Widgets.Tip(L(apply .. ".tip"))
 
     Widgets.Break(page.Heading)
     for _, item in ipairs(items) do ItemBrowserView.Row(item) end
-    if #items == 0 then Empty("items.none") end
+    if #items == 0 then Rows.Empty("items.none") end
 end
 
 local function ListView(page)
@@ -311,7 +310,7 @@ local function CategoryView(entry)
 
     local category = Catalog.Category(entry.Key)
     if not category then
-        Empty("items.none")
+        Rows.Empty("items.none")
         return
     end
 
@@ -319,7 +318,7 @@ local function CategoryView(entry)
     Widgets.Tip(L("items.catalog.every.tip"))
     for _, list in ipairs(category.Lists) do
         local page = ListPage(list.Key, list.Label)
-        page.Badge = page.Badge or Count(#list.Items)
+        page.Badge = page.Badge or Text.Count(#list.Items)
         page.Tip = page.Tip or tip("items.catalog.list.tip", { count = #list.Items })
         Widgets.SubmenuButton(L(list.Label), page.Menu, page.Badge)
         Widgets.Tip(page.Tip)
@@ -332,7 +331,7 @@ local function CategoryEntry(category)
 
     entry = {
         Key = category.Key,
-        Badge = Count(#category.All),
+        Badge = Text.Count(#category.All),
         EveryLabel = tip("items.catalog.every.label", { category = category.Label })
     }
     entry.Menu = Submenu.Create(category.Label, function() CategoryView(entry) end)
@@ -349,7 +348,7 @@ local function CatalogView()
         Widgets.SubmenuButton(L(category.Label), entry.Menu, entry.Badge)
         Widgets.Tip(L(category.Tip))
     end
-    if #Catalog.Categories == 0 then Empty("items.none") end
+    if #Catalog.Categories == 0 then Rows.Empty("items.none") end
 end
 
 ItemBrowserView.CatalogMenu = Submenu.Create("items.catalog.title", CatalogView)
@@ -358,7 +357,6 @@ local s_OwnedPage = NewPage("items.owned.title", "items.owned.title", State.Owne
 ItemBrowserView.OwnedMenu = s_OwnedPage.Menu
 
 function ItemBrowserView.OpenOwned()
-    State.Action = "Remove"
     s_Sort.Index = OWNED_SORT
     Clear(s_OwnedPage)
     Items.Run(function(player) State.Refresh(player) end)
@@ -371,7 +369,7 @@ local function RecentView()
     local recent = State.Recent
     if #recent == 0 then
         Widgets.Break("")
-        Empty("items.recent.none")
+        Rows.Empty("items.recent.none")
         return
     end
 
@@ -400,9 +398,9 @@ end
 local s_SearchPage = NewPage(nil, "items.results", Matches)
 
 function ItemBrowserView.Badge(kind)
-    if kind == "catalog" then return Catalog.Loaded and Count(#Catalog.All) or nil end
-    if kind == "owned" then return State.Ready and Count(State.Kinds) or nil end
-    if kind == "recent" then return #State.Recent > 0 and Count(#State.Recent) or nil end
+    if kind == "catalog" then return Catalog.Loaded and Text.Count(#Catalog.All) or nil end
+    if kind == "owned" then return State.Ready and Text.Count(State.Kinds) or nil end
+    if kind == "recent" then return #State.Recent > 0 and Text.Count(#State.Recent) or nil end
     return nil
 end
 

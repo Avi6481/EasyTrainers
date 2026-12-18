@@ -26,10 +26,9 @@ local s_NextFollow = 0
 local Safe = Entities.Safe
 
 local function IsVisiblePart(component)
-    local ok, visible = pcall(function()
+    return Safe(function()
         return VISUAL_CLASSES[Game.NameToString(component:GetClassName())] == true and component:IsEnabled()
-    end)
-    return ok and visible == true
+    end) == true
 end
 
 function Player.SetHidden(hidden)
@@ -51,10 +50,6 @@ function Player.SetHidden(hidden)
         for _, component in ipairs(s_HiddenParts) do Safe(function() component:Toggle(true) end) end
         s_HiddenParts = nil
     end
-end
-
-function Player.IsHidden()
-    return s_HiddenParts ~= nil
 end
 
 local function FollowPosition()

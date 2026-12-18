@@ -3,14 +3,38 @@ local Notify = require("Utils/Notify")
 local ClearStatusEffects = {}
 
 local AILMENTS = {
-    "Bleeding", "Blind", "Burning", "Crippled", "Deafened", "EMP", "Electrocuted",
+    "Bleeding", "Blind", "Burning", "Crippled", "EMP", "Electrocuted",
     "Exhausted", "Overheat", "Pain", "Poisoned", "Stunned", "Wounded"
 }
 
+local DEAF = {
+    "BaseStatusEffect.Deaf",
+    "BaseStatusEffect.HearingImpaired",
+    "BaseStatusEffect.SeverelyHearingImpaired"
+}
+
 local s_Pending = false
+local s_DeafIDs = nil
 
 function ClearStatusEffects.Request()
     s_Pending = true
+end
+
+local function DeafIDs()
+    if s_DeafIDs then return s_DeafIDs end
+
+    s_DeafIDs = {}
+    for _, name in ipairs(DEAF) do table.insert(s_DeafIDs, TweakDBID.new(name)) end
+    return s_DeafIDs
+end
+
+-- clearing the whole deafened type also stripped braindance and swim tube effects, so only the deaf ones go, by id
+local function ClearDeaf(effects, entityID)
+    local removed = false
+    for _, id in ipairs(DeafIDs()) do
+        if effects:HasStatusEffect(entityID, id) and effects:RemoveStatusEffect(entityID, id) then removed = true end
+    end
+    return removed
 end
 
 local function Run(player)
@@ -22,6 +46,7 @@ local function Run(player)
     for _, ailment in ipairs(AILMENTS) do
         if effects:RemoveAllStatusEffectOfType(entityID, gamedataStatusEffectType[ailment]) then count = count + 1 end
     end
+    if ClearDeaf(effects, entityID) then count = count + 1 end
     return count
 end
 

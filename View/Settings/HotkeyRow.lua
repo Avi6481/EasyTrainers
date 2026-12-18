@@ -1,5 +1,6 @@
 local Widgets = require("Widgets/Widgets")
 local Hotkeys = require("Features/Hotkeys/Hotkeys")
+local Doc = require("View/Doc")
 
 local HotkeyRow = {}
 
@@ -27,12 +28,12 @@ end
 
 local function Notes(doc, definition, binding)
     if Hotkeys.MenuOnly(binding) then
-        table.insert(doc, { Kind = "Text", Text = L("hotkeys.info.menuonly"), Tone = "Dim" })
+        Doc.Text(doc, L("hotkeys.info.menuonly"), "Dim")
     end
 
     local other = Hotkeys.SharedWith(definition)
     if other then
-        table.insert(doc, { Kind = "Text", Text = tip("hotkeys.info.shared", { name = Hotkeys.Name(other) }), Tone = "Warn" })
+        Doc.Text(doc, tip("hotkeys.info.shared", { name = Hotkeys.Name(other) }), "Warn")
     end
 end
 

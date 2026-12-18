@@ -3,6 +3,7 @@ local Input = require("Core/Input")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local FooterStyle = require("Panels/Footer/FooterStyle")
+local Rows = require("View/Rows")
 
 local AboutView = {}
 
@@ -22,24 +23,19 @@ local function BlockingText()
     return L("status.off")
 end
 
-local function Row(key, value)
-    Widgets.ValueRow(L(key .. ".label"), value)
-    Widgets.Tip(L(key .. ".tip"))
-end
-
 local function View()
-    Row("about.trainer", FooterStyle.Version)
-    Row("about.author", AUTHOR)
-    Row("about.source", SOURCE)
+    Rows.Value("about.trainer", FooterStyle.Version)
+    Rows.Value("about.author", AUTHOR)
+    Rows.Value("about.source", SOURCE)
 
     Widgets.Break(L("about.credits"))
-    Row("about.locations", LOCATIONS)
+    Rows.Value("about.locations", LOCATIONS)
 
     Widgets.Break(L("status.title"))
-    Row("status.redscript", LoadedText(Dependencies.Redscript()))
-    Row("status.inputhandler", LoadedText(Dependencies.InputHandler()))
-    Row("status.utility", LoadedText(EasyEntityTools ~= nil))
-    Row("status.inputblocking", BlockingText())
+    Rows.Value("status.redscript", LoadedText(Dependencies.Redscript()))
+    Rows.Value("status.inputhandler", LoadedText(Dependencies.InputHandler()))
+    Rows.Value("status.utility", LoadedText(EasyEntityTools ~= nil))
+    Rows.Value("status.inputblocking", BlockingText())
 end
 
 AboutView.Menu = Submenu.Create("about.title", View)

@@ -1,5 +1,6 @@
 local State = require("Core/State")
 local Notify = require("Utils/Notify")
+local Text = require("Utils/Text")
 local Selection = require("Features/WorldEditor/Selection")
 local PropSpawner = require("Features/WorldEditor/PropSpawner")
 local Layout = require("Features/WorldEditor/Layout")
@@ -7,14 +8,6 @@ local Layout = require("Features/WorldEditor/Layout")
 local Clipboard = {}
 
 local s_Layout = nil
-
-local function Count(key, count)
-    return tip(key .. (count == 1 and ".one" or ".many"), { count = count })
-end
-
-local function IsController()
-    return State.Device.Device == State.Devices.Controller
-end
 
 function Clipboard.Count()
     return s_Layout and #s_Layout.Items or 0
@@ -32,8 +25,8 @@ function Clipboard.CopyItems(items)
     end
 
     s_Layout = layout
-    local text = Count("notify.worldeditor.copy.done", #layout.Items)
-    if skipped > 0 then text = text .. " " .. Count("notify.worldeditor.copy.skipped", skipped) end
+    local text = Text.Plural("notify.worldeditor.copy.done", #layout.Items)
+    if skipped > 0 then text = text .. " " .. Text.Plural("notify.worldeditor.copy.skipped", skipped) end
     Notify.Info(text)
     return true
 end
@@ -69,7 +62,7 @@ function Clipboard.DeleteItems(items)
         Notify.Warning(L("notify.worldeditor.delete.none"))
         return
     end
-    local text = Count("notify.worldeditor.delete.done", removed)
+    local text = Text.Plural("notify.worldeditor.delete.done", removed)
     if skipped > 0 then text = text .. " " .. L("notify.worldeditor.delete.kept") end
     Notify.Success(text)
 end
@@ -80,7 +73,7 @@ end
 
 function Clipboard.PasteAt(target)
     if not s_Layout then
-        Notify.Warning(L(IsController() and "notify.worldeditor.paste.empty.controller" or "notify.worldeditor.paste.empty.keyboard"))
+        Notify.Warning(L(State.IsController() and "notify.worldeditor.paste.empty.controller" or "notify.worldeditor.paste.empty.keyboard"))
         return
     end
     if not target then return end
@@ -90,7 +83,7 @@ function Clipboard.PasteAt(target)
         Notify.Error(L("notify.worldeditor.paste.failed"))
         return
     end
-    Notify.Success(Count("notify.worldeditor.paste.done", spawned))
+    Notify.Success(Text.Plural("notify.worldeditor.paste.done", spawned))
 end
 
 function Clipboard.Paste()

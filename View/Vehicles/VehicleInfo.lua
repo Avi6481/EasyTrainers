@@ -1,22 +1,14 @@
+local Doc = require("View/Doc")
 local Garage = require("Features/Vehicles/Garage")
 
 local VehicleInfo = {}
 
+local Row = Doc.Rows("vehicles.info.")
+
 local s_Docs = setmetatable({}, { __mode = "k" })
 
-local function Row(doc, key, value)
-    if value == nil or value == "" then return end
-    table.insert(doc, { Kind = "Row", Label = L("vehicles.info." .. key), Value = tostring(value) })
-end
-
 local function Build(vehicle, unlocked)
-    local doc = {
-        { Kind = "Eyebrow", Text = vehicle.Manufacturer },
-        { Kind = "Title", Text = vehicle.Name },
-        { Kind = "Separator" }
-    }
-    local icon = vehicle.Icon or (vehicle.Parent and vehicle.Parent.Icon)
-    if icon then table.insert(doc, { Kind = "Image", Image = icon }) end
+    local doc = Doc.New(vehicle.Manufacturer, vehicle.Name)
 
     Row(doc, "class", vehicle.Class)
     Row(doc, "affiliation", vehicle.Faction)
@@ -38,8 +30,8 @@ local function Build(vehicle, unlocked)
         Tone = unlocked and "Strong" or "Soft"
     })
 
-    if vehicle.Description then table.insert(doc, { Kind = "Text", Text = vehicle.Description, Tone = "Soft" }) end
-    table.insert(doc, { Kind = "Text", Text = vehicle.Id, Tone = "Dim" })
+    if vehicle.Description then Doc.Text(doc, vehicle.Description, "Soft") end
+    Doc.Text(doc, vehicle.Id, "Dim")
     return doc
 end
 

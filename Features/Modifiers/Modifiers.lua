@@ -1,4 +1,5 @@
-local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
+local Group = require("Core/Group")
 local StatModifiers = require("Utils/StatModifiers")
 
 local Modifiers = {}
@@ -8,6 +9,9 @@ Modifiers.RamRegen = require("Features/Modifiers/RamRegen")
 Modifiers.QuickhackCost = require("Features/Modifiers/QuickhackCost")
 Modifiers.FasterUploads = require("Features/Modifiers/FasterUploads")
 Modifiers.QuickhackSpread = require("Features/Modifiers/QuickhackSpread")
+Modifiers.BreachTimer = require("Features/Modifiers/BreachTimer")
+Modifiers.BreachBuffer = require("Features/Modifiers/BreachBuffer")
+Modifiers.ShortDaemons = require("Features/Modifiers/ShortDaemons")
 Modifiers.Cooldowns = require("Features/Modifiers/Cooldowns")
 Modifiers.AirThrusters = require("Features/Modifiers/AirThrusters")
 Modifiers.AirHover = require("Features/Modifiers/AirHover")
@@ -34,6 +38,9 @@ local FEATURES = {
     { "QuickhackCost", Modifiers.QuickhackCost, { "Enabled", "Percent" } },
     { "FasterUploads", Modifiers.FasterUploads, { "Enabled", "Percent" } },
     { "QuickhackSpread", Modifiers.QuickhackSpread, { "Enabled", "Amount" } },
+    { "BreachTimer", Modifiers.BreachTimer, { "Enabled", "Multiplier" } },
+    { "BreachBuffer", Modifiers.BreachBuffer, { "Enabled", "Amount" } },
+    { "ShortDaemons", Modifiers.ShortDaemons, { "Enabled" } },
     { "Cooldowns", Modifiers.Cooldowns, Modifiers.Cooldowns.Abilities },
     { "AirThrusters", Modifiers.AirThrusters, { "Enabled" } },
     { "AirHover", Modifiers.AirHover, { "Enabled" } },
@@ -55,43 +62,31 @@ local FEATURES = {
     { "AllResistances", Modifiers.AllResistances, { "Enabled", "Percent" } }
 }
 
-local s_Failed = {}
-
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
-
-local function Each(stage, ...)
-    for _, entry in ipairs(FEATURES) do
-        local callback = entry[2][stage]
-        if callback then Try(entry[1], callback, ...) end
-    end
-end
+local Try = Safe.Tracker()
 
 function Modifiers.Bind(store)
-    for _, entry in ipairs(FEATURES) do store:Bind("Modifiers." .. entry[1], entry[2], entry[3]) end
+    Group.Bind(store, "Modifiers", FEATURES)
 end
 
 function Modifiers.Initialize()
-    Each("Initialize")
+    Group.Each(FEATURES, Try, "Initialize")
 end
 
 function Modifiers.Update(player)
-    Each("Update", player)
+    Group.Each(FEATURES, Try, "Update", player)
+end
+
+function Modifiers.Draw()
+    Group.Each(FEATURES, Try, "Draw")
 end
 
 function Modifiers.Reset()
-    Each("Reset")
+    Group.Each(FEATURES, Try, "Reset")
     StatModifiers.RemoveAll()
 end
 
 function Modifiers.Shutdown(player)
-    Each("Shutdown", player)
+    Group.Each(FEATURES, Try, "Shutdown", player)
     StatModifiers.RemoveAll()
 end
 

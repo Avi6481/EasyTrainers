@@ -1,5 +1,7 @@
+local Binding = require("Core/Binding")
 local Input = require("Core/Input")
 local Scale = require("Style/Scale")
+local Math = require("Utils/Math")
 
 local State = {}
 
@@ -82,24 +84,18 @@ end
 
 function State.ToggleBinding()
     local binding = State.Hotkeys.ToggleMenu
-    if type(binding) ~= "table" or type(binding.Keys) ~= "table" or type(binding.Buttons) ~= "table" then return DEFAULT_TOGGLE end
-    if #binding.Keys == 0 and #binding.Buttons == 0 then return DEFAULT_TOGGLE end
+    if not Binding.Valid(binding) then return DEFAULT_TOGGLE end
+    if Binding.Empty(binding) then return DEFAULT_TOGGLE end
     return binding
 end
 
 local function ComboPressed(codes, down, pressed)
-    if #codes == 0 then return false end
-
-    local fresh = false
-    for _, code in ipairs(codes) do
-        if not down(code) then return false end
-        if pressed(code) then fresh = true end
-    end
+    local _, fresh = Binding.Combo(codes, down, pressed)
     return fresh
 end
 
 function State.BindingPressed(binding)
-    if type(binding) ~= "table" or type(binding.Keys) ~= "table" or type(binding.Buttons) ~= "table" then return false end
+    if not Binding.Valid(binding) then return false end
     return ComboPressed(binding.Keys, Input.KeyDown, Input.KeyPressed)
         or ComboPressed(binding.Buttons, Input.ButtonDown, Input.ButtonPressed)
 end
@@ -119,10 +115,10 @@ function State.ClampToScreen()
     local maxWidth = math.max(minWidth, screenWidth - (EDGE_MARGIN * 2))
     local maxHeight = math.max(minHeight, screenHeight - (EDGE_MARGIN * 2))
 
-    menu.Width = math.max(minWidth, math.min(maxWidth, menu.Width))
-    menu.Height = math.max(minHeight, math.min(maxHeight, menu.Height))
-    menu.X = math.max(EDGE_MARGIN, math.min(math.max(EDGE_MARGIN, screenWidth - menu.Width - EDGE_MARGIN), menu.X))
-    menu.Y = math.max(EDGE_MARGIN, math.min(math.max(EDGE_MARGIN, screenHeight - menu.Height - EDGE_MARGIN), menu.Y))
+    menu.Width = Math.Clamp(menu.Width, minWidth, maxWidth)
+    menu.Height = Math.Clamp(menu.Height, minHeight, maxHeight)
+    menu.X = Math.Clamp(menu.X, EDGE_MARGIN, math.max(EDGE_MARGIN, screenWidth - menu.Width - EDGE_MARGIN))
+    menu.Y = Math.Clamp(menu.Y, EDGE_MARGIN, math.max(EDGE_MARGIN, screenHeight - menu.Height - EDGE_MARGIN))
 end
 
 function State.Rescale(ratio)
@@ -198,6 +194,14 @@ end
 
 function State.IsBusy()
     return State.Menu.Moving or State.Menu.Resizing
+end
+
+function State.IsController()
+    return State.Device.Device == State.Devices.Controller
+end
+
+function State.CursorShown()
+    return State.Menu.Open and State.Menu.Cursor
 end
 
 local function StartDrag(x, y, w, h)

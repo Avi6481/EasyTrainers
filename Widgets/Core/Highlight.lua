@@ -1,4 +1,5 @@
 local Animation = require("Core/Animation")
+local ButtonIcons = require("Core/ButtonIcons")
 local Draw = require("Core/Draw")
 local State = require("Core/State")
 local Style = require("Style/Style")
@@ -31,69 +32,22 @@ local function UpdateHint()
     s_NextHintInset = 0
 end
 
-local function SplitHint(text, textSize, iconSize)
-    local runs = {}
-    local index = 1
-    while index <= #text do
-        local icon = text:byte(index) >= 0x80
-        local finish = index
-        while finish <= #text and (text:byte(finish) >= 0x80) == icon do
-            finish = finish + 1
-        end
-
-        local part = text:sub(index, finish - 1)
-        local size = icon and iconSize or textSize
-        local width, height = Draw.TextSize(part, size)
-        table.insert(runs, { Text = part, Size = size, Width = width, Height = height })
-        index = finish
-    end
-    return runs
+local function HintSize()
+    return Scale.FontSize() * HighlightStyle.HintScale
 end
 
 local function DrawHint(x, y, w, h)
     if not HighlightStyle.ShowHint or s_Hint == "" or s_HintAlpha < 0.01 then return end
 
-    local textSize = Scale.FontSize() * HighlightStyle.HintScale
-    local iconSize = Scale.FontSize() * HighlightStyle.HintIconScale
-    local runs = SplitHint(s_Hint, textSize, iconSize)
-
-    local contentWidth = 0
-    for _, run in ipairs(runs) do contentWidth = contentWidth + run.Width end
-
-    local padX = Scale.S(HighlightStyle.HintPaddingX)
-    local padY = Scale.S(HighlightStyle.HintPaddingY)
-    local _, lineHeight = Draw.TextSize("Ag", textSize)
-    local boxW = contentWidth + (padX * 2)
-    local boxH = lineHeight + (padY * 2)
-    local boxX = x + w - Scale.S(Layout.Padding) - s_HintInset - boxW
-    local boxY = y + ((h - boxH) * 0.5)
-    local centerY = boxY + (boxH * 0.5)
-
-    Draw.Rect(boxX, boxY, boxW, boxH, Draw.ScaleAlpha(Style.Border, s_HintAlpha), Scale.S(HighlightStyle.HintRounding))
-
-    local color = Draw.ScaleAlpha(Style.TextDisabled, s_HintAlpha)
-    local cursor = boxX + padX
-    for _, run in ipairs(runs) do
-        Draw.Text(cursor, centerY - (run.Height * 0.5), color, run.Text, run.Size)
-        cursor = cursor + run.Width
-    end
+    local size = HintSize()
+    local width = ButtonIcons.Width(s_Hint, size)
+    local left = x + w - Scale.S(Layout.Padding) - s_HintInset - width
+    ButtonIcons.Draw(s_Hint, left, y + (h * 0.5), size, s_HintAlpha)
 end
-
-local s_HintWidths = {}
 
 function Highlight.HintWidth(text)
     if not HighlightStyle.ShowHint or not text or text == "" then return 0 end
-
-    local textSize = Scale.FontSize() * HighlightStyle.HintScale
-    local cached = s_HintWidths[text]
-    if cached and cached.Size == textSize then return cached.Width end
-
-    local width = Scale.S(HighlightStyle.HintPaddingX) * 2
-    for _, run in ipairs(SplitHint(text, textSize, Scale.FontSize() * HighlightStyle.HintIconScale)) do
-        width = width + run.Width
-    end
-    s_HintWidths[text] = { Size = textSize, Width = width }
-    return width
+    return ButtonIcons.Width(text, HintSize())
 end
 
 function Highlight.ResetHighlight()

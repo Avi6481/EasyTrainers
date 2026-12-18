@@ -1,3 +1,4 @@
+local Safe = require("Core/Safe")
 local Catalog = require("Features/Vehicles/Catalog")
 
 local TwinTone = {}
@@ -9,8 +10,8 @@ local function Fact(name)
 end
 
 local function PlayingJohnny()
-    local ok, name = pcall(Game.GetPlayAsJohnnyFactName)
-    return ok and name ~= nil and Game.GetQuestsSystem():GetFact(name) > 0
+    local name = Safe.Call(Game.GetPlayAsJohnnyFactName)
+    return name ~= nil and Game.GetQuestsSystem():GetFact(name) > 0
 end
 
 local function Scannable(controller)
@@ -24,8 +25,7 @@ local function ShouldDisplay(controller, wrapped)
     local shown = wrapped()
     if shown or not Catalog.Injected then return shown end
 
-    local ok, scannable = pcall(Scannable, controller)
-    return ok and scannable == true
+    return Safe.Call(Scannable, controller) == true
 end
 
 function TwinTone.Initialize()

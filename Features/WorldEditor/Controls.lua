@@ -1,3 +1,4 @@
+local Binding = require("Core/Binding")
 local Input = require("Core/Input")
 local State = require("Core/State")
 local KeyBind = require("Widgets/KeyBind/KeyBind")
@@ -89,30 +90,19 @@ local s_Pressed = {}
 local s_Spec = nil
 local s_PopupSpec = nil
 
-local function Copy(binding)
-    local copy = { Keys = {}, Buttons = {} }
-    for index, key in ipairs(binding.Keys) do copy.Keys[index] = key end
-    for index, button in ipairs(binding.Buttons) do copy.Buttons[index] = button end
-    return copy
-end
-
-local function Valid(binding)
-    return type(binding) == "table" and type(binding.Keys) == "table" and type(binding.Buttons) == "table"
-end
-
 function Controls.Fill()
     if type(Controls.Binds) ~= "table" then Controls.Binds = {} end
     for action in pairs(Controls.Binds) do
         if not DEFAULTS[action] then Controls.Binds[action] = nil end
     end
     for _, action in ipairs(Controls.Actions) do
-        if not Valid(Controls.Binds[action]) then Controls.Binds[action] = Copy(DEFAULTS[action]) end
+        if not Binding.Valid(Controls.Binds[action]) then Controls.Binds[action] = Binding.Copy(DEFAULTS[action]) end
     end
     s_Spec = nil
 end
 
 function Controls.Reset()
-    for _, action in ipairs(Controls.Actions) do Controls.Binds[action] = Copy(DEFAULTS[action]) end
+    for _, action in ipairs(Controls.Actions) do Controls.Binds[action] = Binding.Copy(DEFAULTS[action]) end
     s_Spec = nil
 end
 
@@ -127,14 +117,6 @@ local function KeyDown(vk)
     return Input.KeyDown(vk)
 end
 
-local function Down(codes, check)
-    if #codes == 0 then return false end
-    for _, code in ipairs(codes) do
-        if not check(code) then return false end
-    end
-    return true
-end
-
 function Controls.Blocked()
     return Controls.Paused or State.OverlayOpen or State.Menu.Typing or KeyBind.IsCapturing()
 end
@@ -143,7 +125,7 @@ function Controls.Update()
     local blocked = Controls.Blocked()
     for _, action in ipairs(Controls.Actions) do
         local binding = Controls.Binds[action]
-        local held = not blocked and (Down(binding.Keys, KeyDown) or Down(binding.Buttons, Input.ButtonDown))
+        local held = not blocked and (Binding.AllDown(binding.Keys, KeyDown) or Binding.AllDown(binding.Buttons, Input.ButtonDown))
         s_Pressed[action] = held and not s_Held[action]
         s_Held[action] = held
     end

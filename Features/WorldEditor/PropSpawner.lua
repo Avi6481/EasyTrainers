@@ -246,10 +246,6 @@ function PropSpawner.Preview(entry)
     s_Requested = { Entry = entry, At = os.clock() }
 end
 
-function PropSpawner.GetPreviewEntry()
-    return s_Preview and s_Preview.Entry or nil
-end
-
 function PropSpawner.GetPreviewCard(entry)
     if not s_Preview or s_Preview.Entry ~= entry then return nil end
     return s_Preview.Card
@@ -263,6 +259,7 @@ local function SpawnPreview()
     local position, yaw = Anchor(s_Requested.Entry)
     if not position then return end
 
+    -- it has collision until it shows up and gets ghosted, so it spawns high up out of the way first
     local parked = { x = position.x, y = position.y, z = position.z + PREVIEW_PARK_HEIGHT }
     local entityID = SpawnAt(s_Requested.Entry, parked, yaw, false)
     if not entityID then return end
@@ -300,6 +297,7 @@ local function UpdatePreview(delta)
             local vehicle = PropSpawner.IsVehicle(s_Preview.Entry)
             s_Preview.Held = Physics.Hold(s_Preview.Entity, vehicle and "Vehicle" or "Prop")
             s_Preview.Frozen = vehicle and Physics.SetMovable(s_Preview.Entity, false)
+            -- the preview used to knock placed props around, so it gets no collision at all
             s_Preview.Collision = Physics.Ghost(s_Preview.Entity)
             s_Preview.NativeOff = Physics.SetCollision(s_Preview.Entity, false) > 0
         elseif os.clock() - s_Preview.Started > SPAWN_TIMEOUT then
@@ -571,18 +569,6 @@ function PropSpawner.Delete(entity)
     DespawnEntity(target)
     Changes.Mark()
     return true
-end
-
-function PropSpawner.DeleteLast()
-    for index = #s_Placed, 1, -1 do
-        local record = s_Placed[index]
-        if not record.Orphaned then
-            local entity = record.Entity or Safe(function() return Game.FindEntityByID(record.ID) end)
-            if entity then return PropSpawner.Delete(entity) end
-            table.remove(s_Placed, index)
-        end
-    end
-    return false
 end
 
 function PropSpawner.DeleteAll()

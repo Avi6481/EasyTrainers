@@ -5,8 +5,6 @@ local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
 local RichText = require("Utils/RichText")
-local MapView = require("Panels/InfoPanel/MapView")
-local ImageView = require("Panels/InfoPanel/ImageView")
 
 local InfoPanel = {}
 
@@ -41,7 +39,6 @@ function InfoPanel.InitializeStyle()
         HeadingScale = 0.8,
         TextScale = 0.9,
         IconScale = 0.85,
-        ImageMaxRatio = 0.6,
         SwatchHeight = 46,
         SmoothTime = 0.08,
         FadeSpeed = 14,
@@ -162,20 +159,6 @@ function BUILDERS.Swatch(ops, block, x, y, width, fontSize)
     return height + gap + BUILDERS.Row(ops, { Label = block.Label, Value = block.Value }, x, y + height + gap, width, fontSize)
 end
 
-function BUILDERS.Image(ops, block, x, y, width)
-    local image = block.Image
-    local height = math.min(width * (image.Height / image.Width), width * InfoPanel.Style.ImageMaxRatio)
-    local drawWidth = height * (image.Width / image.Height)
-    table.insert(ops, { Image = image, X = x + ((width - drawWidth) * 0.5), Y = y, Width = drawWidth, Height = height })
-    return height
-end
-
-function BUILDERS.Map(ops, block, x, y, width)
-    if not block.View then block.View = MapView.Fit(block.Focus, block.Points) end
-    table.insert(ops, { Map = block, X = x, Y = y, Size = width })
-    return width
-end
-
 local function Build(doc, width, fontSize)
     local style = InfoPanel.Style
     local padX = Scale.S(style.PaddingX)
@@ -214,10 +197,6 @@ local function DrawOps(x, y, alpha)
     for _, op in ipairs(s_Built.Ops) do
         if op.Line then
             Draw.Line(x + op.X, y + op.Y, x + op.X + op.Width, y + op.Y, Style.Border, 1)
-        elseif op.Map then
-            MapView.Draw(x + op.X, y + op.Y, op.Size, op.Map)
-        elseif op.Image then
-            ImageView.Draw(x + op.X, y + op.Y, op.Width, op.Height, op.Image)
         elseif op.Swatch then
             local rounding = Scale.S(InfoPanel.Style.Rounding)
             Draw.RectFilled(x + op.X, y + op.Y, op.Width, op.Height, op.Swatch, rounding)
@@ -235,10 +214,7 @@ local function DrawPanel(x, y, width, height)
     local previous = Draw.GetAlpha()
     Draw.SetAlpha(previous * s_Alpha)
 
-    Draw.RectFilled(x + 2, y + 2, width - 2, height - 2, Style.Shadow, rounding)
-    Draw.RectFilled(x, y, width - 2, height - 2, Style.Background, rounding)
-    Draw.LeftAccent(x, y, height - 2, Style.Accent, rounding, Scale.S(style.AccentWidth))
-    Draw.Rect(x, y, width - 2, height - 2, Style.Border, rounding, nil, 1)
+    Draw.Card(x, y, width, height, rounding, Style.Background, Style.Accent, Scale.S(style.AccentWidth), Style.Shadow, Style.Border, 2)
 
     Draw.PushClip(x, y, width, height)
     DrawOps(x, y, s_TextAlpha)

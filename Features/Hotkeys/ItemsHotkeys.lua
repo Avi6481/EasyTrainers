@@ -11,6 +11,11 @@ local function AddEddies()
     Items.Run(function() Actions.AddEddies(amount) end)
 end
 
+local function DropEddies()
+    local amount = Actions.DropAmount()
+    Items.Run(function(player) Actions.DropMoney(player, amount) end)
+end
+
 local function Kit(key, give)
     return function()
         local amount = Actions.KitQuantity
@@ -20,6 +25,7 @@ end
 
 local ItemsHotkeys = {
     Action("AddEddies", "items.eddies", AddEddies, { Silent = true, Note = "hotkeys.notes.addeddies" }),
+    Action("DropEddies", "items.dropeddies", DropEddies, { Silent = true, Note = "hotkeys.notes.dropeddies" }),
     Action("Components", "items.kits.components", Kit("items.kits.components", Actions.GiveAllCraftingComponents), { Silent = true, Pattern = GIVE }),
     Action("UpgradeComponents", "items.kits.upgradecomponents", Kit("items.kits.upgradecomponents", Actions.GiveUpgradeComponents), { Silent = true, Pattern = GIVE }),
     Action("QuickhackComponents", "items.kits.quickhackcomponents", Kit("items.kits.quickhackcomponents", Actions.GiveQuickhackComponents), { Silent = true, Pattern = GIVE }),

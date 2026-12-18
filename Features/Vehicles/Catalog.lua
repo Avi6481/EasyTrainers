@@ -1,5 +1,7 @@
-local GameText = require("Utils/GameText")
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
+local GameText = require("Utils/GameText")
+local Records = require("Utils/Records")
 
 local Catalog = {
     Loaded = false,
@@ -18,7 +20,6 @@ Catalog.CLASSES = {
 }
 
 local GARAGE_LIST = "Vehicle.vehicle_list.list"
-local ICONS = "Assets/Icons/VehicleIcons"
 local NO_AFFILIATION = "No Affiliation"
 local UNLISTED = "Unlisted"
 
@@ -41,21 +42,9 @@ local FACTIONS = {
     { "player", "Player" }
 }
 
-local function Call(callback)
-    local ok, result = pcall(callback)
-    if ok then return result end
-    return nil
-end
-
-local function Key(id)
-    return tostring(id.hash) .. ":" .. tostring(id.length)
-end
-
-Catalog.Key = Key
-
 local function TypeName(record)
-    local kind = Call(function() return record:Type() end)
-    return kind and Call(function() return kind:EnumName() end) or nil
+    local kind = Safe.Call(function() return record:Type() end)
+    return kind and Safe.Call(function() return kind:EnumName() end) or nil
 end
 
 local function Has(text, ...)
@@ -84,10 +73,10 @@ local function Class(record, id, name, tags)
 end
 
 local function Faction(record, id)
-    local affiliation = Call(function() return record:Affiliation() end)
-    local key = affiliation and Call(function() return affiliation:LocalizedName() end)
+    local affiliation = Safe.Call(function() return record:Affiliation() end)
+    local key = affiliation and Safe.Call(function() return affiliation:LocalizedName() end)
     local name = key and GameText.FromName(key, nil)
-    if name and name ~= "" and name ~= NO_AFFILIATION and name ~= "Label Not Found" then return name end
+    if name and name ~= "" and name ~= NO_AFFILIATION and name ~= GameText.MISSING then return name end
 
     local lower = id:lower()
     for _, pattern in ipairs(FACTIONS) do
@@ -97,67 +86,24 @@ local function Faction(record, id)
 end
 
 local function Manufacturer(record)
-    local manufacturer = Call(function() return record:Manufacturer() end)
-    local name = manufacturer and Call(function() return manufacturer:EnumName() end)
+    local manufacturer = Safe.Call(function() return record:Manufacturer() end)
+    local name = manufacturer and Safe.Call(function() return manufacturer:EnumName() end)
     if not name or name == "" then return UNLISTED end
     return name
 end
 
-local function Name(record)
-    local key = Call(function() return record:DisplayName() end)
-    local name = key and GameText.FromName(key, nil)
-    if not name or name == "" or name == "Label Not Found" then return nil end
-    return name
-end
-
-local function Tags(record)
-    local tags = {}
-    for _, tag in ipairs(Call(function() return record:Tags() end) or {}) do
-        local value = Call(function() return tag.value end)
-        if value then table.insert(tags, value) end
-    end
-    return tags
-end
-
-local s_Icons = nil
 local s_Listed = nil
 
-local function Icons()
-    if s_Icons then return s_Icons end
-
-    local ok, manifest = pcall(require, ICONS)
-    s_Icons = { Sheets = {}, Parts = {} }
-    if ok and type(manifest) == "table" then s_Icons = manifest end
-    return s_Icons
-end
-
-local function Icon(record)
-    local icon = Call(function() return record:Icon() end)
-    local part = icon and Call(function() return Game.NameToString(icon:AtlasPartName()) end)
-    local entry = part and Icons().Parts[part]
-    if not entry then return nil end
-
-    return {
-        Sheet = Icons().Sheets[entry[1]],
-        U0 = entry[2],
-        V0 = entry[3],
-        U1 = entry[4],
-        V1 = entry[5],
-        Width = entry[6],
-        Height = entry[7]
-    }
-end
-
 local function Lore(record)
-    local ui = Call(function() return record:VehicleUIData() end)
+    local ui = Safe.Call(function() return record:VehicleUIData() end)
     if not ui then return {} end
 
-    local year = Call(function() return ui:ProductionYear() end)
+    local year = Safe.Call(function() return ui:ProductionYear() end)
     return {
-        Description = GameText.Get(Call(function() return ui:Info() end), nil),
-        Drive = GameText.Get(Call(function() return ui:DriveLayout() end), nil),
-        Horsepower = tonumber(Call(function() return ui:Horsepower() end)),
-        Mass = tonumber(Call(function() return ui:Mass() end)),
+        Description = GameText.Get(Safe.Call(function() return ui:Info() end), nil),
+        Drive = GameText.Get(Safe.Call(function() return ui:DriveLayout() end), nil),
+        Horsepower = tonumber(Safe.Call(function() return ui:Horsepower() end)),
+        Mass = tonumber(Safe.Call(function() return ui:Mass() end)),
         Year = year and tostring(year) or nil
     }
 end
@@ -183,14 +129,10 @@ local function DealerVariants(id)
     local variants = {}
     local data = TweakDB:GetFlat(id .. ".dealerVariants")
     for _, value in ipairs(type(data) == "table" and data or {}) do
-        local variant = type(value) == "string" and value or Call(function() return value.value end)
+        local variant = type(value) == "string" and value or Safe.Call(function() return value.value end)
         if variant then table.insert(variants, variant) end
     end
     return variants
-end
-
-local function RecordId(record)
-    return Call(function() return record:GetID().value end)
 end
 
 local function ReadGarageList()
@@ -198,22 +140,22 @@ local function ReadGarageList()
     local listed = {}
     local original = {}
     for _, id in ipairs(type(list) == "table" and list or {}) do
-        local value = Call(function() return id.value end)
+        local value = Safe.Call(function() return id.value end)
         if value then listed[value] = true end
-        original[Key(id)] = true
+        original[Records.Key(id)] = true
     end
     return type(list) == "table" and list or nil, listed, original
 end
 
 local function Build(id, record, name, addOn)
-    local tags = Tags(record)
+    local tags = Records.Tags(record)
     local lore = Lore(record)
     local manufacturer = Manufacturer(record)
     local faction = Faction(record, id)
 
     local vehicle = {
         Id = id,
-        Key = Key(TweakDBID.new(id)),
+        Key = Records.Key(TweakDBID.new(id)),
         Name = name,
         Manufacturer = manufacturer,
         Class = Class(record, id, name, tags),
@@ -224,8 +166,7 @@ local function Build(id, record, name, addOn)
         Drive = lore.Drive,
         Description = lore.Description,
         AddOn = addOn,
-        Icon = Icon(record),
-        Paintable = Call(function() return record:HasVisualCustomization() end) == true,
+        Paintable = Safe.Call(function() return record:HasVisualCustomization() end) == true,
         Player = faction == "Player" or id:lower():find("_player", 1, true) ~= nil,
         Variants = {}
     }
@@ -253,7 +194,7 @@ end
 local function AddVariants(vehicle)
     for _, variantId in ipairs(DealerVariants(vehicle.Id)) do
         local record = not Catalog.ById[variantId] and TweakDB:GetRecord(variantId)
-        local name = record and Name(record)
+        local name = record and GameText.RecordName(record)
         if name then
             local variant = Build(variantId, record, name, true)
             variant.Parent = vehicle
@@ -268,7 +209,7 @@ local function Inject(list)
 
     local present = {}
     for _, id in ipairs(list) do
-        local value = Call(function() return id.value end)
+        local value = Safe.Call(function() return id.value end)
         if value then present[value] = true end
     end
 
@@ -302,8 +243,8 @@ function Catalog.Load()
     end
     listed = s_Listed
     for _, record in ipairs(TweakDB:GetRecords("gamedataVehicle_Record") or {}) do
-        local id = RecordId(record)
-        local name = id and Wanted(id, record, listed) and Name(record)
+        local id = Records.Id(record)
+        local name = id and Wanted(id, record, listed) and GameText.RecordName(record)
         if name then
             local vehicle = Build(id, record, name, not Vanilla(id))
             Add(vehicle)
@@ -326,7 +267,7 @@ function Catalog.Load()
 end
 
 function Catalog.IsOriginal(record)
-    return Catalog.Original[Key(record)] == true
+    return Catalog.Original[Records.Key(record)] == true
 end
 
 return Catalog

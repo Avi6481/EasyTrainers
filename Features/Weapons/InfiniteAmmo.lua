@@ -1,3 +1,4 @@
+local Safe = require("Core/Safe")
 local HeldStats = require("Features/Weapons/HeldStats")
 local Weapon = require("Utils/Weapon")
 
@@ -17,13 +18,13 @@ end
 
 local function GameOwns(player)
     if not player then return false end
-    local ok, owns = pcall(function() return StatusEffectSystem.ObjectHasStatusEffectWithTag(player, CName.new("InfiniteAmmo")) end)
-    return ok and owns == true
+    return Safe.Call(function() return StatusEffectSystem.ObjectHasStatusEffectWithTag(player, CName.new("InfiniteAmmo")) end) == true
 end
 
 local function Release(player)
     if not s_Applied then return end
     s_Applied = false
+    -- the game hands out infinite ammo itself in some spots, leave the flag alone when it came from there
     if GameOwns(player) then return end
 
     local manager = Game.GetInventoryManager()
@@ -31,8 +32,10 @@ local function Release(player)
 end
 
 function InfiniteAmmo.Update(player, now)
+    -- infinite ammo didn't cover the left gun when dual wielding, so that gun gets a stat of its own
     HeldStats.Hand(OWNERS.Left, InfiniteAmmo.Enabled, Weapon.Left, LeftStats, true)
     if not InfiniteAmmo.Enabled then return Release(player) end
+    -- the game can take the flag away, so look again every second and put it back
     if s_Applied and now < s_NextCheck then return end
     s_NextCheck = now + CHECK
 

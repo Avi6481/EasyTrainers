@@ -1,18 +1,16 @@
+local Doc = require("View/Doc")
 local Arsenal = require("Features/Weapons/Arsenal")
 local Catalog = require("Features/Weapons/Catalog")
 
 local WeaponItemInfo = {}
+
+local Row = Doc.Rows("weapons.items.info.")
 
 local s_Docs = setmetatable({}, { __mode = "k" })
 local s_Slots = {}
 local s_Unlisted = setmetatable({}, { __mode = "k" })
 local s_Owned = nil
 local s_OwnedVersion = nil
-
-local function Row(doc, key, value, tone)
-    if value == nil or value == "" then return end
-    table.insert(doc, { Kind = "Row", Label = L("weapons.items.info." .. key), Value = tostring(value), Tone = tone })
-end
 
 local function Format(value, pattern, suffix)
     if not value then return nil end
@@ -43,12 +41,7 @@ local function Stats(doc, stats)
 end
 
 local function Build(weapon, owned, stats)
-    local doc = {
-        { Kind = "Eyebrow", Text = weapon.Iconic and L("weapons.items.info.iconic") or weapon.Tier },
-        { Kind = "Title", Text = weapon.Name },
-        { Kind = "Separator" }
-    }
-    if weapon.Icon then table.insert(doc, { Kind = "Image", Image = weapon.Icon }) end
+    local doc = Doc.New(weapon.Iconic and L("weapons.items.info.iconic") or weapon.Tier, weapon.Name)
 
     Row(doc, "type", weapon.Type)
     Row(doc, "tier", weapon.Tier)
@@ -58,11 +51,9 @@ local function Build(weapon, owned, stats)
     Row(doc, "owned", owned > 0 and ("x" .. tostring(owned)) or L("weapons.items.info.no"), owned > 0 and "Strong" or "Soft")
     if stats then Stats(doc, stats) end
 
-    if weapon.Description and weapon.Description ~= "" then
-        table.insert(doc, { Kind = "Text", Text = weapon.Description, Tone = "Soft" })
-    end
-    table.insert(doc, { Kind = "Text", Text = weapon.Id, Tone = "Dim" })
-    if owned == 0 then table.insert(doc, { Kind = "Text", Text = L("weapons.items.info.note"), Tone = "Dim" }) end
+    if weapon.Description and weapon.Description ~= "" then Doc.Text(doc, weapon.Description, "Soft") end
+    Doc.Text(doc, weapon.Id, "Dim")
+    if owned == 0 then Doc.Text(doc, L("weapons.items.info.note"), "Dim") end
     return doc
 end
 
@@ -81,13 +72,9 @@ function WeaponItemInfo.Slot(label)
     local doc = s_Slots[label]
     if doc then return doc end
 
-    doc = {
-        { Kind = "Eyebrow", Text = L("weapons.items.loadout.title") },
-        { Kind = "Title", Text = label },
-        { Kind = "Separator" },
-        { Kind = "Text", Text = L("weapons.items.info.emptyslot"), Tone = "Soft" },
-        { Kind = "Text", Text = L("weapons.items.info.emptynote"), Tone = "Dim" }
-    }
+    doc = Doc.New(L("weapons.items.loadout.title"), label)
+    Doc.Text(doc, L("weapons.items.info.emptyslot"), "Soft")
+    Doc.Text(doc, L("weapons.items.info.emptynote"), "Dim")
     s_Slots[label] = doc
     return doc
 end
@@ -96,13 +83,9 @@ function WeaponItemInfo.Unlisted(entry)
     local doc = s_Unlisted[entry]
     if doc then return doc end
 
-    doc = {
-        { Kind = "Eyebrow", Text = L("weapons.items.loadout.title") },
-        { Kind = "Title", Text = entry.Name },
-        { Kind = "Separator" },
-        { Kind = "Text", Text = L("weapons.items.info.unlisted"), Tone = "Soft" },
-        { Kind = "Text", Text = entry.Record, Tone = "Dim" }
-    }
+    doc = Doc.New(L("weapons.items.loadout.title"), entry.Name)
+    Doc.Text(doc, L("weapons.items.info.unlisted"), "Soft")
+    Doc.Text(doc, entry.Record, "Dim")
     s_Unlisted[entry] = doc
     return doc
 end
@@ -110,16 +93,12 @@ end
 function WeaponItemInfo.Owned()
     if s_Owned and s_OwnedVersion == Arsenal.OwnedVersion then return s_Owned end
 
-    s_Owned = {
-        { Kind = "Eyebrow", Text = L("weapons.items.loadout.title") },
-        { Kind = "Title", Text = L("weapons.items.loadout.owned.label") },
-        { Kind = "Separator" }
-    }
+    s_Owned = Doc.New(L("weapons.items.loadout.title"), L("weapons.items.loadout.owned.label"))
     Row(s_Owned, "kinds", tostring(Arsenal.Kinds), Arsenal.Kinds > 0 and "Strong" or "Soft")
     Row(s_Owned, "copies", tostring(Arsenal.Copies))
     Row(s_Owned, "iconicowned", tostring(Arsenal.IconicOwned))
-    Row(s_Owned, "wallowned", tip("weapons.items.info.outof", { count = Arsenal.WallOwned, total = #Catalog.Wall }))
-    table.insert(s_Owned, { Kind = "Text", Text = L("weapons.items.info.ownednote"), Tone = "Dim" })
+    Row(s_Owned, "wallowned", tip("weapons.items.info.outof", { count = Arsenal.WallOwned, total = Catalog.WallSlots }))
+    Doc.Text(s_Owned, L("weapons.items.info.ownednote"), "Dim")
     s_OwnedVersion = Arsenal.OwnedVersion
     return s_Owned
 end

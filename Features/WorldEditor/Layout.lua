@@ -191,6 +191,8 @@ function Layout.TakeOnto(child, parent, onTaken)
     local localPosition, localRotation = Attachments.Offset(entity, parent.Entity)
     if not position or not localPosition then return false end
 
+    -- a map prop attached as it is vanished once you drove away,
+    -- so a spawned copy gets attached instead and the original is only hidden
     local hidden = Physics.Hide(entity)
     local layout = { Items = { { Entry = PlainEntry(entry), Position = position, Rotation = rotation } }, Links = {} }
     local onto = { Parent = parent.Entity, ParentName = parent.Name, Position = localPosition, Rotation = localRotation }

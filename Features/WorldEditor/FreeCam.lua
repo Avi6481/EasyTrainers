@@ -1,6 +1,8 @@
 local Input = require("Core/Input")
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 local State = require("Core/State")
+local Math = require("Utils/Math")
 local Timers = require("Features/WorldEditor/Timers")
 local Controls = require("Features/WorldEditor/Controls")
 
@@ -54,16 +56,6 @@ local s_LockedPitch = 0
 local s_MouseXName = nil
 local s_MouseYName = nil
 
-local function Clamp(value, minimum, maximum)
-    return math.max(minimum, math.min(maximum, value))
-end
-
-local function WrapYaw(yaw)
-    yaw = yaw % 360
-    if yaw > 180 then return yaw - 360 end
-    return yaw
-end
-
 local function Orientation(yaw, pitch)
     local halfYaw, halfPitch = math.rad(yaw) * 0.5, math.rad(pitch) * 0.5
     local sinYaw, cosYaw = math.sin(halfYaw), math.cos(halfYaw)
@@ -86,14 +78,7 @@ local function Stick(axis)
 end
 
 local function Axis(positive, negative)
-    local value = 0
-    if Controls.Held(positive) then value = value + 1 end
-    if Controls.Held(negative) then value = value - 1 end
-    return value
-end
-
-local function CursorShown()
-    return State.Menu.Open and State.Menu.Cursor
+    return Math.Axis(Controls.Held(positive), Controls.Held(negative))
 end
 
 local function ReadMovement()
@@ -102,13 +87,13 @@ local function ReadMovement()
     local forward = Axis("Forward", "Back") + Stick(Input.Axis.LeftY)
     local right = Axis("Right", "Left") + Stick(Input.Axis.LeftX)
     local up = Axis("Up", "Down")
-    return Clamp(forward, -1, 1), Clamp(right, -1, 1), up
+    return Math.Clamp(forward, -1, 1), Math.Clamp(right, -1, 1), up
 end
 
 local function UpdateLook(delta)
     local mouseX, mouseY = s_MouseX, s_MouseY
     s_MouseX, s_MouseY = 0, 0
-    if Controls.Blocked() or CursorShown() then return end
+    if Controls.Blocked() or State.CursorShown() then return end
 
     local invert = FreeCam.InvertLook and -1 or 1
     local mouseScale = MOUSE_DEGREES * FreeCam.MouseSensitivity
@@ -122,8 +107,8 @@ local function UpdateLook(delta)
         return
     end
 
-    s_Yaw = WrapYaw(s_Yaw + yawDelta)
-    s_Pitch = Clamp(s_Pitch + pitchDelta, -PITCH_LIMIT, PITCH_LIMIT)
+    s_Yaw = Math.WrapYaw(s_Yaw + yawDelta)
+    s_Pitch = Math.Clamp(s_Pitch + pitchDelta, -PITCH_LIMIT, PITCH_LIMIT)
 end
 
 local function UpdateWheel()
@@ -131,7 +116,7 @@ local function UpdateWheel()
 
     local wheel = Input.MouseWheel()
     if wheel == 0 then return end
-    FreeCam.MoveSpeed = Clamp(FreeCam.MoveSpeed * (WHEEL_STEP ^ wheel), FreeCam.MinSpeed, FreeCam.MaxSpeed)
+    FreeCam.MoveSpeed = Math.Clamp(FreeCam.MoveSpeed * (WHEEL_STEP ^ wheel), FreeCam.MinSpeed, FreeCam.MaxSpeed)
 end
 
 local function SpeedMultiplier()
@@ -180,7 +165,7 @@ end
 
 function FreeCam.AnglesFromForward(forward)
     local yaw = math.deg(math.atan2(-forward.x, forward.y))
-    local pitch = math.deg(math.asin(Clamp(forward.z, -1, 1)))
+    local pitch = math.deg(math.asin(Math.Clamp(forward.z, -1, 1)))
     return yaw, pitch
 end
 
@@ -188,10 +173,10 @@ local function CaptureStartView(player)
     local origin = player:GetWorldPosition()
     s_Position = { x = origin.x, y = origin.y, z = origin.z + EYE_HEIGHT }
 
-    local ok, forward = pcall(function() return Game.GetCameraSystem():GetActiveCameraForward() end)
-    if ok and forward then
+    local forward = Safe.Call(function() return Game.GetCameraSystem():GetActiveCameraForward() end)
+    if forward then
         local yaw, pitch = FreeCam.AnglesFromForward(forward)
-        s_Yaw, s_Pitch = WrapYaw(yaw), Clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT)
+        s_Yaw, s_Pitch = Math.WrapYaw(yaw), Math.Clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT)
     else
         s_Yaw, s_Pitch = player:GetWorldOrientation():ToEulerAngles().yaw, 0
     end
@@ -201,8 +186,8 @@ end
 local function DespawnLate(entityID)
     local started = os.clock()
     Timers.Every(ORPHAN_CHECK, function(timer)
-        local ok, entity = pcall(Game.FindEntityByID, entityID)
-        if ok and entity then
+        local entity = Safe.Call(Game.FindEntityByID, entityID)
+        if entity then
             pcall(exEntitySpawner.Despawn, entity)
             Timers.Halt(timer)
         elseif os.clock() - started > SPAWN_TIMEOUT then
@@ -218,6 +203,8 @@ local function Despawn(blendTime)
     if camera then pcall(function() camera:Deactivate(blendTime, false) end) end
     pcall(function() Game.GetPlayer():GetFPPCameraComponent():Activate(blendTime, false) end)
     if not entity then
+        -- closing the editor while the camera was still spawning left a stray camera behind,
+        -- so keep looking for it and despawn it once it shows up
         if s_EntityID then DespawnLate(s_EntityID) end
         return
     end
@@ -250,8 +237,8 @@ local function Fail(reason)
 end
 
 local function TryAttach()
-    local ok, entity = pcall(Game.FindEntityByID, s_EntityID)
-    if not ok or not entity then
+    local entity = Safe.Call(Game.FindEntityByID, s_EntityID)
+    if not entity then
         if os.clock() - s_SpawnStarted > SPAWN_TIMEOUT then Fail("camera entity never appeared") end
         return
     end
@@ -266,8 +253,7 @@ local function TryAttach()
     local collider = entity:FindComponentByName(CName.new(COLLIDER_COMPONENT))
     if collider then collider:Toggle(false) end
 
-    local zoomOk, zoom = pcall(function() return s_Camera:GetZoom() end)
-    s_BaseZoom = zoomOk and zoom or nil
+    s_BaseZoom = Safe.Call(function() return s_Camera:GetZoom() end)
     ApplyTransform()
     s_Camera:Activate(FreeCam.BlendTime, false)
     s_Phase = "Active"
@@ -336,13 +322,13 @@ function FreeCam.Focus(target, distance)
     if s_Phase ~= "Active" then return false end
 
     local dx, dy, dz = target.x - s_Position.x, target.y - s_Position.y, target.z - s_Position.z
-    local length = math.sqrt(dx * dx + dy * dy + dz * dz)
+    local length = Math.Length(dx, dy, dz)
     if length < 0.01 then return false end
 
     local forward = { x = dx / length, y = dy / length, z = dz / length }
     local yaw, pitch = FreeCam.AnglesFromForward(forward)
     local back = math.min(distance, length)
-    s_Yaw, s_Pitch = WrapYaw(yaw), Clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT)
+    s_Yaw, s_Pitch = Math.WrapYaw(yaw), Math.Clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT)
     s_Position = { x = target.x - forward.x * back, y = target.y - forward.y * back, z = target.z - forward.z * back }
     s_Velocity = { x = 0, y = 0, z = 0 }
     return true
@@ -351,8 +337,8 @@ end
 function FreeCam.Rebase()
     if s_Phase ~= "Active" or not EasyEntityTools then return end
     local position = Vector4.new(s_Position.x, s_Position.y, s_Position.z, 1.0)
-    local ok, moved = pcall(function() return EasyEntityTools.SetWorldTransform(s_Entity, position, Quaternion.new(0, 0, 0, 1)) end)
-    if not ok or not moved then return end
+    local moved = Safe.Call(function() return EasyEntityTools.SetWorldTransform(s_Entity, position, Quaternion.new(0, 0, 0, 1)) end)
+    if not moved then return end
     s_Origin = { x = s_Position.x, y = s_Position.y, z = s_Position.z }
     pcall(ApplyTransform)
 end

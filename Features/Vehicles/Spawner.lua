@@ -1,4 +1,5 @@
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
 local Notify = require("Utils/Notify")
 local Vehicle = require("Utils/Vehicle")
 
@@ -24,18 +25,14 @@ local function Available()
     return EasyEntitySpawner ~= nil and EasyEntitySpawner.Spawn ~= nil
 end
 
-Spawner.Available = Available
-
 local function Same(first, second)
     return first ~= nil and second ~= nil and first.hash == second.hash
 end
 
 local function Find(id)
-    local ok, entity = pcall(Game.FindEntityByID, id)
-    if ok and entity then return entity end
-    ok, entity = pcall(EasyEntitySpawner.GetEntity, id)
-    if ok then return entity end
-    return nil
+    local entity = Safe.Call(Game.FindEntityByID, id)
+    if entity then return entity end
+    return Safe.Call(EasyEntitySpawner.GetEntity, id)
 end
 
 local function Inside(player, id)
@@ -73,8 +70,8 @@ local function Start(record, label, transform, mount, previous, preview)
         return nil
     end
 
-    local ok, id = pcall(EasyEntitySpawner.Spawn, record, transform, CName.new(TAG))
-    if not ok or not id or id.hash == 0 then
+    local id = Safe.Call(EasyEntitySpawner.Spawn, record, transform, CName.new(TAG))
+    if not id or id.hash == 0 then
         Logger.Log("Vehicles: couldn't spawn " .. label)
         Notify.Error(L("notify.vehicles.spawnfailed"))
         return nil
@@ -104,6 +101,10 @@ function Spawner.Last()
     return last and Find(last.Id)
 end
 
+function Spawner.Mounting()
+    return #s_Mounting > 0
+end
+
 function Spawner.Owns(id)
     for _, entry in ipairs(s_Spawned) do
         if Same(entry.Id, id) then return true end
@@ -111,15 +112,20 @@ function Spawner.Owns(id)
     return false
 end
 
+local function InTraffic(entity)
+    -- since 2.51 the dll's traffic check has no address and does nothing, so ask the car itself first
+    if Safe.Call(function() return entity:IsInTrafficPhysicsState() end) == true then return true end
+    return EasyVehicleTools.IsInTraffic(entity) == true
+end
+
 local function Prepare(id)
     if not EasyVehicleTools then return end
     local entity = Find(id)
-    if entity and EasyVehicleTools.IsInTraffic(entity) then EasyVehicleTools.LeaveTraffic(entity) end
+    if entity and InTraffic(entity) then EasyVehicleTools.LeaveTraffic(entity) end
 end
 
 local function StepSpawn(player, index, pending, now)
-    local ok, state = pcall(EasyEntitySpawner.GetState, pending.Id)
-    state = ok and state or -1
+    local state = Safe.Call(EasyEntitySpawner.GetState, pending.Id) or -1
 
     if state < 0 or now - pending.Started > SPAWN_TIMEOUT then
         table.remove(s_Spawning, index)
@@ -193,10 +199,6 @@ function Spawner.DespawnAll(player)
     local count = #s_Spawned
     while #s_Spawned > 0 do Spawner.Despawn(player, s_Spawned[#s_Spawned].Id) end
     return count
-end
-
-function Spawner.Count()
-    return #s_Spawned
 end
 
 function Spawner.Reset()

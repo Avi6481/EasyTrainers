@@ -1,3 +1,5 @@
+local Player = require("Utils/Player")
+
 local Dev = {}
 
 Dev.MIN_ATTRIBUTE = 3
@@ -33,7 +35,7 @@ local RELIC_FACT = "ep1_tree_unlocked"
 
 function Dev.Data()
     local player = Game.GetPlayer()
-    if not player then return nil, nil end
+    if Player.NotV(player) then return nil, nil end
     return PlayerDevelopmentSystem.GetData(player), player
 end
 

@@ -1,3 +1,4 @@
+local JsonHelper = require("Core/JsonHelper")
 local Logger = require("Core/Logger")
 local Notify = require("Utils/Notify")
 
@@ -11,7 +12,7 @@ local GameFacts = {
     All = {}
 }
 
-local FOLDER = "Data/GameFacts/"
+local FOLDER = "Config/GameFacts/"
 local INDEX = FOLDER .. "Index.json"
 local MAX_SHOWN = 64
 local READ_INTERVAL = 0.5
@@ -24,18 +25,9 @@ local s_Queue = {}
 local s_Shown = {}
 local s_ShownCount = 0
 local s_NextRead = 0
-
-local function ReadJson(path)
-    local file = io.open(path, "r")
-    if not file then return nil end
-
-    local text = file:read("*a")
-    file:close()
-
-    local ok, data = pcall(json.decode, text)
-    if not ok or type(data) ~= "table" then return nil end
-    return data
-end
+local s_ByKey = {}
+local s_ByName = {}
+local s_Wanted = {}
 
 local function Label(name)
     if #name <= MAX_LABEL then return name end
@@ -61,7 +53,7 @@ end
 local function LoadCategory(category)
     category.Pending = false
 
-    local data = ReadJson(FOLDER .. category.File .. ".json")
+    local data = JsonHelper.ReadQuiet(FOLDER .. category.File .. ".json")
     if not data or type(data.Groups) ~= "table" then
         category.Failed = true
         Logger.Log("Game facts: couldn't read " .. category.File)
@@ -77,6 +69,7 @@ local function LoadCategory(category)
                 table.insert(group.Facts, fact)
                 table.insert(category.Facts, fact)
                 table.insert(GameFacts.All, fact)
+                if not s_ByName[fact.Name] then s_ByName[fact.Name] = fact end
             end
         end
         table.insert(category.Groups, group)
@@ -88,7 +81,7 @@ local function LoadCategory(category)
 end
 
 local function LoadIndex()
-    local data = ReadJson(INDEX)
+    local data = JsonHelper.ReadQuiet(INDEX)
     if not data or type(data.Categories) ~= "table" then
         GameFacts.Failed = true
         Logger.Log("Game facts: couldn't read " .. INDEX)
@@ -99,7 +92,7 @@ local function LoadIndex()
     for _, entry in ipairs(data.Categories) do
         local file = tostring(entry.File or "")
         if file:match("^%w+$") then
-            table.insert(GameFacts.Categories, {
+            local category = {
                 Key = tostring(entry.Key or file):lower(),
                 File = file,
                 Count = tonumber(entry.Count) or 0,
@@ -109,7 +102,9 @@ local function LoadIndex()
                 Sources = {},
                 Groups = {},
                 Facts = {}
-            })
+            }
+            table.insert(GameFacts.Categories, category)
+            s_ByKey[category.Key] = category
         end
     end
 
@@ -127,6 +122,24 @@ function GameFacts.Request(category)
     if category.Loaded or category.Pending or category.Failed then return end
     category.Pending = true
     table.insert(s_Queue, category)
+end
+
+function GameFacts.Want(keys)
+    if s_Wanted[keys] or GameFacts.Failed then return end
+    if not GameFacts.Ready then
+        GameFacts.Open()
+        return
+    end
+
+    s_Wanted[keys] = true
+    for _, key in ipairs(keys) do
+        local category = s_ByKey[key]
+        if category then GameFacts.Request(category) end
+    end
+end
+
+function GameFacts.Find(name)
+    return s_ByName[name]
 end
 
 local function QueueAll()

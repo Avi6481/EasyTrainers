@@ -1,9 +1,13 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
 local Input = require("Core/Input")
+local Safe = require("Core/Safe")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Scale = require("Style/Scale")
+local Hud = require("Utils/Hud")
+local Vehicle = require("Utils/Vehicle")
+local Fly = require("Features/Vehicles/Fly/Fly")
 
 local Speedometer = {
     Enabled = false,
@@ -50,8 +54,6 @@ local GEAR_TEXT = 1.4
 local SPEED_GAUGE = { X = 105, Y = 104, Radius = 88 }
 local RPM_GAUGE = { X = 243, Y = 151, Radius = 52 }
 
-local s_CurveSet = nil
-local s_CurveName = nil
 local s_VehicleHash = nil
 local s_MaxRpm = DEFAULT_MAX_RPM
 local s_DetectedMax = nil
@@ -66,23 +68,6 @@ local s_DrawX = nil
 local s_DrawY = nil
 local s_Drag = nil
 local s_Colors = {}
-
-local function Curves()
-    if not s_CurveSet then
-        s_CurveSet = CName.new("vehicle_ui")
-        s_CurveName = CName.new("speed_to_multiplier")
-    end
-    return s_CurveSet, s_CurveName
-end
-
-local function RawToMph(raw)
-    raw = math.abs(raw or 0)
-    local stats = Game.GetStatsDataSystem()
-    if not stats then return raw end
-
-    local curveSet, curveName = Curves()
-    return raw * (stats:GetValueFromCurve(curveSet, raw, curveName) or 1)
-end
 
 local function RoundUp(value, step)
     return math.ceil(value / step) * step
@@ -109,8 +94,8 @@ local function ReadEngine(vehicle)
     s_MaxRpm = DEFAULT_MAX_RPM
     s_DetectedMax = nil
 
-    local ok, engine = pcall(EngineData, vehicle)
-    if not ok or not engine then return end
+    local engine = Safe.Call(EngineData, vehicle)
+    if not engine then return end
 
     s_MaxRpm = math.max(1000, engine:MaxRPM() or DEFAULT_MAX_RPM)
 
@@ -121,7 +106,7 @@ local function ReadEngine(vehicle)
     end
 
     if topSpeed > 0 then
-        s_DetectedMax = Animation.Clamp(RoundUp(RawToMph(topSpeed) * KPH_PER_MPH, 20), 80, 500)
+        s_DetectedMax = Animation.Clamp(RoundUp(Vehicle.RawToMph(topSpeed) * KPH_PER_MPH, 20), 80, 500)
     end
 end
 
@@ -129,12 +114,6 @@ local function GearLabel(gear, speedMph)
     if gear < 0 then return "R" end
     if gear == 0 then return speedMph < 1 and "N" or "1" end
     return tostring(gear)
-end
-
-local function InMenu()
-    local defs = Game.GetAllBlackboardDefs()
-    local blackboard = Game.GetBlackboardSystem():Get(defs.UI_System)
-    return blackboard ~= nil and blackboard:GetBool(defs.UI_System.IsInMenu)
 end
 
 local function ThirdPerson()
@@ -196,7 +175,9 @@ local function Read(vehicle, delta)
     if not blackboard then return end
 
     local defs = Game.GetAllBlackboardDefs().Vehicle
-    local speedMph = RawToMph(blackboard:GetFloat(defs.SpeedValue))
+    local speedMph = Vehicle.RawToMph(blackboard:GetFloat(defs.SpeedValue))
+    -- fly teleports the car every frame and a teleport zeroes its speed, so the car's own speed reads about 0 while flying
+    if Fly.Busy() then speedMph = Vehicle.MetresToMph(Fly.Speed()) end
     s_SpeedMph = Animation.Animate(s_SpeedMph, speedMph, NEEDLE_SPEED, delta)
     s_Rpm = Animation.Animate(s_Rpm, blackboard:GetFloat(defs.RPMValue) or 0, NEEDLE_SPEED, delta)
     s_Gear = GearLabel(blackboard:GetInt(defs.GearValue) or 0, speedMph)
@@ -213,7 +194,8 @@ function Speedometer.Update(vehicle, delta, now)
         return
     end
 
-    local driving = vehicle ~= nil and not InMenu()
+    -- it used to stay on top of the map and the other game menus, so it fades out while one is open
+    local driving = vehicle ~= nil and not Hud.InMenu()
     s_Alpha = Animation.Animate(s_Alpha, driving and 1 or 0, FADE_SPEED, delta)
 
     if driving then
@@ -235,17 +217,13 @@ local function Target(width, height)
     return Animation.Clamp(x, 0, math.max(0, screenWidth - width)), Animation.Clamp(y, 0, math.max(0, screenHeight - height))
 end
 
-local function Draggable()
-    return State.Menu.Open and State.Menu.Cursor
-end
-
 local function OverMenu()
     local menu = State.Menu
     return Input.MouseIn(menu.X, menu.Y, menu.Width, menu.Height)
 end
 
 local function Drag(x, y, width, height)
-    if not Draggable() then
+    if not State.CursorShown() then
         s_Drag = nil
         return false
     end
@@ -390,7 +368,7 @@ function Speedometer.Draw()
     local ok, err = true, nil
     if Draw.BeginWindow("##EasyTrainerSpeedometer", x, y, width, height) then
         ok, err = pcall(DrawGauges, x, y, scale)
-        if ok and Draggable() then Draw.Rect(x, y, width, height, Style.Accent, Scale.S(6), nil, s_Drag and 2 or 1) end
+        if ok and State.CursorShown() then Draw.Rect(x, y, width, height, Style.Accent, Scale.S(6), nil, s_Drag and 2 or 1) end
     end
     Draw.EndWindow()
     Draw.SetAlpha(previous)

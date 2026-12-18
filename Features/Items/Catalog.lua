@@ -1,6 +1,9 @@
-local GameText = require("Utils/GameText")
 local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
+local GameText = require("Utils/GameText")
+local List = require("Utils/List")
 local Notify = require("Utils/Notify")
+local Records = require("Utils/Records")
 
 local Catalog = {
     Loaded = false,
@@ -14,8 +17,6 @@ local Catalog = {
 
 Catalog.STANDARD = "Standard"
 
-local ICONS = "Assets/Icons/ItemIcons"
-local MISSING = "Label Not Found"
 local STEP_TIME = 0.006
 local CHECK_EVERY = 16
 local RECIPES = "gamedataItemRecipe_Record"
@@ -105,6 +106,12 @@ local TYPES = {
     Gen_Misc = { "misc", "other" }
 }
 
+local USED_AT_ONCE = {
+    Con_Skillbook = true,
+    Gen_Readable = true,
+    Gen_MoneyShard = true
+}
+
 local CYBERWARE = {
     Cyberware = true,
     CyberwareStyle = true,
@@ -133,9 +140,6 @@ local AREAS = {
     PersonalLink = "personallink"
 }
 
-local loaded, manifest = pcall(require, ICONS)
-local s_Icons = (loaded and type(manifest) == "table") and manifest or { Sheets = {}, Parts = {} }
-local s_Resolver = nil
 local s_Unlisted = {}
 local s_Lists = nil
 local s_List = 1
@@ -145,50 +149,39 @@ local s_Done = 0
 local s_All = {}
 local s_ByRecord = {}
 local s_Announce = false
-
-local function Call(callback)
-    local ok, result = pcall(callback)
-    if ok then return result end
-    return nil
-end
-
-local function Text(value)
-    if type(value) == "string" then return value end
-    if value == nil then return "" end
-    local text = Call(function() return value.value end) or Call(function() return Game.NameToString(value) end)
-    if type(text) ~= "string" or text == "None" then return "" end
-    return text
-end
+local s_Tags = {}
 
 local function Friendly(value)
     return (tostring(value or ""):gsub("_", " "):gsub("(%l)(%u)", "%1 %2"))
 end
 
-local function RecordId(record)
-    return Call(function() return record:GetID().value end)
-end
-
-local function NameOf(record)
-    local key = Call(function() return record:DisplayName() end)
-    local name = key and GameText.FromName(key, nil)
-    if not name or name == "" or name == MISSING then return nil end
-    return name
-end
-
 local function Deprecated(record)
-    return Call(function() return record:Deprecated() end) == true
+    return Safe.Call(function() return record:Deprecated() end) == true
 end
 
 local function KindOf(record)
-    return Text(Call(function() return record:ItemType():Name() end))
+    return Records.Text(Safe.Call(function() return record:ItemType():Name() end))
+end
+
+local function Tag(text)
+    local name = s_Tags[text]
+    if not name then
+        name = CName.new(text)
+        s_Tags[text] = name
+    end
+    return name
 end
 
 local function Tagged(record, tag)
-    return Call(function() return record:TagsContains(CName.new(tag)) end) == true
+    return Safe.Call(function() return record:TagsContains(Tag(tag)) end) == true
+end
+
+local function Clothing(record)
+    return Safe.Call(function() return record:ItemCategory():Type().value end) == "Clothing"
 end
 
 local function QualityOf(record)
-    local quality = Call(function() return record:Quality():Name() end)
+    local quality = Safe.Call(function() return record:Quality():Name() end)
     if type(quality) ~= "string" or quality == "" then return Catalog.STANDARD end
     return quality
 end
@@ -198,19 +191,19 @@ local function QualityName(quality)
 end
 
 local function Craftable(record)
-    return Call(function()
+    return Safe.Call(function()
         local data = record:CraftingData()
         return data ~= nil and data:GetCraftingRecipeCount() > 0
     end) == true
 end
 
 local function AreaOf(record)
-    local id = Text(Call(function() return record:EquipArea():GetID().value end))
+    local id = Records.Text(Safe.Call(function() return record:EquipArea():GetID().value end))
     return AREAS[id:match("([^%.]+)$") or ""] or "othercyberware"
 end
 
 local function RecipeGroup(record)
-    local result = Call(function() return record:CraftingResult():Item() end)
+    local result = Safe.Call(function() return record:CraftingResult():Item() end)
     local kind = result and KindOf(result) or ""
     if kind:find("^Wea_") then return "weaponrecipes" end
     if kind == "Prt_Program" then return "quickhackrecipes" end
@@ -248,6 +241,8 @@ local function Build(id, record, name, recipe)
     local kind = KindOf(record)
     local category, group = Place(record, kind, recipe)
     local quality = QualityOf(record)
+    local quest = Tagged(record, "Quest")
+    local wear = quest and Clothing(record)
 
     return {
         Id = id,
@@ -261,24 +256,21 @@ local function Build(id, record, name, recipe)
         QualityName = QualityName(quality),
         Weight = QUALITY_WEIGHT[quality] or 0,
         Craftable = Craftable(record),
+        Story = Tagged(record, "UnequipBlocked") or (quest and not wear),
+        QuestWear = wear,
+        UsedAtOnce = recipe or USED_AT_ONCE[kind] == true or Tagged(record, "Recipe") or Tagged(record, "PermanentFood"),
         Unlisted = false,
-        Icon = nil,
         Description = nil,
         Resolved = false
     }
 end
 
-local function ByName(first, second)
-    if first.Order ~= second.Order then return first.Order < second.Order end
-    return first.Id < second.Id
-end
-
 local function Add(record, recipe)
-    local id = RecordId(record)
+    local id = Records.Id(record)
     if not id or not id:find("^Items%.") or s_ByRecord[id] then return end
     if Deprecated(record) then return end
 
-    local name = NameOf(record)
+    local name = GameText.RecordName(record)
     if not name then return end
 
     local item = Build(id, record, name, recipe)
@@ -298,7 +290,7 @@ end
 
 local function Fetch()
     local kind = RECORD_TYPES[#s_Lists + 1]
-    local records = Call(function() return TweakDB:GetRecords(kind) end) or {}
+    local records = Safe.Call(function() return TweakDB:GetRecords(kind) end) or {}
     table.insert(s_Lists, { Recipe = kind == RECIPES, Records = records })
     s_Total = s_Total + #records
 end
@@ -349,7 +341,7 @@ local function Group(items)
 end
 
 local function Finish()
-    table.sort(s_All, ByName)
+    table.sort(s_All, List.ByOrderId)
     Catalog.All = s_All
     Catalog.ByRecord = s_ByRecord
     Catalog.Categories, Catalog.Lists = Group(s_All)
@@ -426,8 +418,10 @@ local function Plain(id)
         QualityName = Catalog.STANDARD,
         Weight = 0,
         Craftable = false,
+        Story = false,
+        QuestWear = false,
+        UsedAtOnce = false,
         Unlisted = true,
-        Icon = nil,
         Description = nil,
         Resolved = false
     }
@@ -439,7 +433,7 @@ function Catalog.Lookup(id)
 
     local record = TweakDB:GetRecord(id)
     if record then
-        item = Build(id, record, NameOf(record) or id, false)
+        item = Build(id, record, GameText.RecordName(record) or id, false)
         item.Unlisted = true
     else
         item = Plain(id)
@@ -448,72 +442,17 @@ function Catalog.Lookup(id)
     return item
 end
 
-local function Resolver()
-    if s_Resolver == nil then s_Resolver = Call(function() return IconsNameResolver.GetIconsNameResolver() end) or false end
-    return s_Resolver or nil
-end
-
-local function ItemPart(record, id)
-    local icon = Text(Call(function() return record:IconPath() end))
-    if icon == "" then
-        local resolver = Resolver()
-        if resolver then icon = Text(Call(function() return resolver:TranslateItemToIconName(TweakDBID.new(id), false) end)) end
-    end
-    if icon == "" then return "" end
-
-    local part = Text(Call(function() return TweakDB:GetFlat("UIIcon." .. icon .. ".atlasPartName") end))
-    return part ~= "" and part or icon
-end
-
-local function RecordPart(record)
-    local icon = Call(function() return record:Icon() end)
-    return icon and Text(Call(function() return icon:AtlasPartName() end)) or ""
-end
-
-local function Part(record, id)
-    local parts = s_Icons.Parts
-    local first = ItemPart(record, id)
-    if parts[first] then return parts[first] end
-
-    local second = RecordPart(record)
-    return parts[second]
-end
-
-local function Image(entry)
-    return {
-        Sheet = s_Icons.Sheets[entry[1]],
-        U0 = entry[2],
-        V0 = entry[3],
-        U1 = entry[4],
-        V1 = entry[5],
-        Width = entry[6],
-        Height = entry[7]
-    }
-end
-
-local function Describe(record)
-    local key = Call(function() return record:LocalizedDescription() end)
-    local text = key and GameText.FromName(key, nil)
-    if not text or text == MISSING then return "" end
-    return (text:gsub("<.->", ""):gsub("^%s+", ""):gsub("%s+$", ""))
-end
-
 function Catalog.Resolve(item)
     if not item or item.Resolved then return end
     item.Resolved = true
 
     local record = TweakDB:GetRecord(item.Id)
     if not record then
-        item.Icon = false
         item.Description = ""
         return
     end
 
-    local entry = Part(record, item.Id)
-    item.Icon = entry and Image(entry) or false
-    item.Description = Describe(record)
+    item.Description = GameText.RecordDescription(record)
 end
-
-if not loaded then Logger.Log("Items: couldn't load the icon manifest") end
 
 return Catalog

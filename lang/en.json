@@ -60,7 +60,8 @@
     "uitest": {
       "label": "UI Test",
       "tip": "Every widget type with live timing, for tracking down lag."
-    }
+    },
+    "misc": { "label": "Misc", "tip": "HUD, overlays, ESP, vision, a flashlight and first equip animations." }
   },
   "development": {
     "title": "Development",
@@ -95,22 +96,22 @@
     },
     "maxall": {
       "label": "Max All Perks",
-      "tip": "Max every perk in this tree. With Force Buy off, only what this attribute level allows.",
-      "relictip": "Max every Relic perk."
+      "tip": "Hold to max every perk in this tree. With Force Buy off, only what this attribute level allows.",
+      "relictip": "Hold to max every Relic perk."
     },
     "sellall": { "label": "Sell All Perks", "tip": "Sell every perk in this tree. With Force Buy on, nothing is refunded." },
     "skills": {
       "title": "Skills",
       "tip": "Level, Street Cred and skill levels.",
       "badge": "Lv {level}",
-      "level": { "label": "Level", "tip": "Raise your level. Level ups grant points like normal." },
-      "streetcred": { "label": "Street Cred", "tip": "Raise your Street Cred." },
-      "solo": { "label": "Solo", "tip": "Raise your Solo skill." },
-      "shinobi": { "label": "Shinobi", "tip": "Raise your Shinobi skill." },
-      "engineer": { "label": "Engineer", "tip": "Raise your Engineer skill." },
-      "headhunter": { "label": "Headhunter", "tip": "Raise your Headhunter skill." },
-      "netrunner": { "label": "Netrunner", "tip": "Raise your Netrunner skill." },
-      "relic": { "label": "Relic", "tip": "Raise your Relic level. Level ups grant Relic points like the training terminals." }
+      "level": { "label": "Level", "tip": "Pick a level, then hold Raise Skills. Level ups grant points like normal." },
+      "streetcred": { "label": "Street Cred", "tip": "Pick a Street Cred level, then hold Raise Skills." },
+      "solo": { "label": "Solo", "tip": "Pick a level for Solo, then hold Raise Skills." },
+      "shinobi": { "label": "Shinobi", "tip": "Pick a level for Shinobi, then hold Raise Skills." },
+      "engineer": { "label": "Engineer", "tip": "Pick a level for Engineer, then hold Raise Skills." },
+      "headhunter": { "label": "Headhunter", "tip": "Pick a level for Headhunter, then hold Raise Skills." },
+      "netrunner": { "label": "Netrunner", "tip": "Pick a level for Netrunner, then hold Raise Skills." },
+      "relic": { "label": "Relic", "tip": "Pick a Relic level, then hold Raise Skills. Level ups grant Relic points." }
     },
     "search": { "title": "Search Perks", "tip": "Find any perk by name.", "placeholder": "Search perks", "empty": "Type a perk name", "none": "No perks match" },
     "points": {
@@ -139,7 +140,7 @@
       "status": "Status",
       "earned": "Earned",
       "locked": "Not Earned",
-      "tip": "Press to raise the skill to this level.",
+      "tip": "Hold to raise the skill to this level.",
       "earnedtip": "Already earned."
     },
     "forcerespec": {
@@ -156,7 +157,8 @@
       "modes": { "all": "All", "active": "Active", "inactive": "Inactive" }
     },
     "maxlevel": { "label": "Max Level and Street Cred", "tip": "Raise your level and Street Cred to the max." },
-    "maxskills": { "label": "Max All Skills", "tip": "Raise every skill to its max level." }
+    "maxskills": { "label": "Max All Skills", "tip": "Raise every skill to its max level." },
+    "raiseskills": { "label": "Raise Skills", "tip": "Raises every skill above to the level you set. Skills can't go back down." }
   },
   "teleports": {
     "title": "Teleports",
@@ -178,9 +180,12 @@
     "district": { "label": "District", "tip": "Only list places in one district.", "all": "All Districts" },
     "showdistance": { "label": "Show Distance", "tip": "Show how far away each place is." },
     "showpanel": { "label": "Show Side Panel", "tip": "Show details for the place you're on beside the menu." },
-    "showmap": { "label": "Show Map", "tip": "Show the map in the side panel." },
     "forward": { "label": "Teleport Forward", "tip": "Set the distance, then press to jump that far ahead." },
-    "autowaypoint": { "label": "Auto Teleport to Waypoint", "tip": "Teleport as soon as you set a new waypoint on the map." },
+    "autowaypoint": {
+      "label": "Auto Teleport to Waypoint",
+      "tip": "Teleport to each new waypoint when you close the map.",
+      "done": "Teleported to your waypoint."
+    },
     "safelanding": { "label": "Safe Landing", "tip": "No landing damage for a few seconds after you teleport." },
     "showundiscovered": { "label": "Show Undiscovered Activities", "tip": "Also list gigs, NCPD hustles and side quests you haven't come across yet." },
     "capture": {
@@ -207,7 +212,12 @@
       "save": { "label": "Save Current Location", "tip": "Press, type a name and press Enter to save where you're standing.", "placeholder": "Type a name" },
       "default": "Location {count}",
       "none": "No saved locations yet",
-      "edittip": "Rename, move or delete this location."
+      "edittip": "Rename, move or delete this location.",
+      "deleteall": {
+        "label": "Delete All Saved Locations",
+        "tip": "Hold to delete every saved location.",
+        "done": "Deleted every saved location."
+      }
     },
     "spot": {
       "title": "Edit Location",
@@ -226,23 +236,51 @@
       "undiscovered": "Undiscovered",
       "completed": "Completed",
       "unknown": "Unknown",
-      "by": "By {creator}",
-      "map": "Map"
+      "by": "By {creator}"
     },
-    "autoobjective": { "label": "Auto Teleport to Quest Marker", "tip": "Teleport when your tracked objective changes.", "done": "Teleported to your new objective." },
+    "autoobjective": {
+      "label": "Auto Teleport to Quest Marker",
+      "tip": "Teleport when your tracked objective changes.",
+      "done": "Teleported to your new objective.",
+      "warn": "Auto Teleport to Quest Marker is on. Turn it off if it loops."
+    },
     "teleportto": {
       "label": "Teleport To",
       "tip": "Pick a type to teleport to the nearest one.",
-      "none": "None of these are on your map.",
-      "done": "Teleported to {name}."
+      "none": "No {type} found with these filters.",
+      "done": "{name}, {distance} away."
     },
     "tonearest": { "label": "Teleport to Nearest", "tip": "Teleport to the nearest place of the Teleport To type." },
-    "area": { "label": "Area", "tip": "Only list places in one area of the chosen district.", "all": "All Areas" }
+    "area": { "label": "Area", "tip": "Only list places in one area of the chosen district.", "all": "All Areas" },
+    "up": { "label": "Teleport Up", "tip": "Moves you up 50 m. Keep Safe Landing on." },
+    "ftwait": { "label": "Fast Travel Unlock Wait", "tip": "How long Unlock All Fast Travel waits at each place." },
+    "unlockft": {
+      "label": "Unlock All Fast Travel",
+      "tip": "Visits every locked point, then brings you back. Takes a while and can't be undone.",
+      "vehicle": "Get out of the vehicle first.",
+      "story": "The story is holding you here, try again later.",
+      "alldone": "Every fast travel point is already unlocked.",
+      "start": "Unlocking {count} fast travel points. You can stop it on the Teleports page.",
+      "progress": "Unlocking fast travel: {step} / {total}.",
+      "halted": "Fast travel unlock stopped, the story needs you here. Unlocked {count}.",
+      "nothing": "Nothing unlocked. The story may be blocking it, try later.",
+      "finished": "Unlocked {count} fast travel points.",
+      "finishedmissed": "Unlocked {count} fast travel points. {missed} didn't unlock.",
+      "stopped": "Stopped. Unlocked {count} fast travel points.",
+      "stoppedmissed": "Stopped. Unlocked {count} fast travel points. {missed} didn't unlock.",
+      "busy": "Stop the fast travel unlock first.",
+      "failed": "Fast travel unlock stopped after an error."
+    },
+    "stopft": {
+      "label": "Stop Fast Travel Unlock",
+      "tip": "Stops unlocking and brings you back to where you started.",
+      "idle": "Fast travel unlock isn't running."
+    }
   },
   "welcome": {
     "title": "Welcome To EasyTrainer",
     "intro": "Here are the basics to get around. The controls bar shows them again while the menu is open.",
-    "footer": "This shows once. Keys, theme and layout live in Settings.",
+    "footer": "Read this again under Settings > How To Use. Keys, theme and layout live in Settings.",
     "rows": {
       "open": { "label": "Open Or Close" },
       "move": { "label": "Move", "keys": "Arrow Keys | D-Pad" },
@@ -250,6 +288,12 @@
       "back": { "label": "Back", "keys": "Backspace | B" },
       "adjust": { "label": "Change Values", "keys": "Left / Right | D-Pad" },
       "cursor": { "label": "Mouse Cursor", "keys": "X" }
+    },
+    "notes": {
+      "save": "Make a new save now and keep it. Some options change your story, your character or your items for good.",
+      "bugs": "The trainer can have bugs. If you find one, please tell me in the mod's comments.",
+      "holds": "Rows that can't be undone need you to hold Enter or A.",
+      "remove": "Before you remove the trainer, turn its options off, clear Settings > Trainer Effects and save."
     }
   },
   "notify": {
@@ -264,14 +308,17 @@
       "respec": "Respec done. Refunded {perk} perk, {attribute} attribute and {relic} Relic points.",
       "maxlevel": "Level and Street Cred maxed.",
       "maxskills": "Every skill maxed.",
-      "alreadymax": "Already at the max."
+      "alreadymax": "Already at the max.",
+      "setabove": "Set a skill above its level first.",
+      "raised": { "one": "Raised 1 skill.", "many": "Raised {count} skills." }
     },
     "self": {
       "cleared": "Cleared {count} kinds of ailment.",
       "nothingtoclear": "No ailments to clear.",
       "lost": "{count} enemies lost track of you.",
       "noenemies": "No enemies are after you.",
-      "restored": "Health, stamina, RAM and oxygen refilled."
+      "restored": "Health, stamina, RAM and oxygen refilled.",
+      "policeoff": "The story has the police switched off right now."
     },
     "vehicles": {
       "garagesave": "Garage changes are written to your save. Make a save first so you can go back.",
@@ -281,7 +328,75 @@
       "spawnfailed": "That vehicle couldn't spawn.",
       "despawned": "Removed {count} spawned vehicles.",
       "repaired": "Vehicle repaired.",
-      "reloaded": "Vehicle list reloaded, {count} vehicles."
+      "reloaded": "Vehicle list reloaded, {count} vehicles.",
+      "fly": {
+        "seat": "Get in the driver's seat to fly.",
+        "cantfly": "This one can't fly.",
+        "wrecked": "This vehicle is wrecked.",
+        "autodrive": "Turn off autodrive first.",
+        "held": "The game is holding this vehicle, try again later.",
+        "gaveup": "The game won't let this vehicle fly.",
+        "water": "You're over water. Fly over land first.",
+        "off": "Turn off Fly Vehicle first."
+      },
+      "story": { "holding": "The story is holding you in this vehicle.", "scene": "Not during a story scene." },
+      "driveronly": "Only from the driver's seat.",
+      "notthis": "Not on this vehicle.",
+      "cruise": {
+        "on": "Cruise Control: {speed}.",
+        "off": "Cruise Control off.",
+        "first": "Drive forward first, then press Cruise Control."
+      },
+      "eject": {
+        "race": "Not during a race.",
+        "driver": "Only works from the driver's seat.",
+        "seat": "Wait until you're in the seat.",
+        "autodrive": "Turn off Auto Drive first.",
+        "paused": "Not while the game is paused.",
+        "water": "Not under water.",
+        "room": "No room above you.",
+        "kept": "The game kept you in the vehicle.",
+        "failed": "Couldn't launch you from here."
+      },
+      "strip": {
+        "none": "Get in a car or aim at one.",
+        "far": "That car is too far away.",
+        "wrecked": "That car is already wrecked.",
+        "story": "The story needs that one.",
+        "own": "Not on your own cars.",
+        "traffic": "Only traffic and cars you spawned.",
+        "done": "Parts knocked off.",
+        "mine": "Parts knocked off. Restore Lost Parts brings them back."
+      },
+      "restore": {
+        "busy": "Already restoring, hang on.",
+        "driver": "Get in the driver's seat first.",
+        "story": "The story is using this vehicle, so it can't be swapped.",
+        "others": "Someone else is in this vehicle.",
+        "stuck": "You couldn't get out, so nothing was swapped."
+      },
+      "car": {
+        "none": "Get in a car or spawn one first.",
+        "wrecked": "This car is wrecked.",
+        "noradio": "This vehicle has no radio.",
+        "bike": "Bikes don't have that.",
+        "enginelocked": "The story holds the engine right now.",
+        "notrunk": "This car has no trunk.",
+        "nohood": "This car has no hood.",
+        "nodoor": "This car has no door there.",
+        "gone": "That part has come off.",
+        "opened": "Doors open.",
+        "closed": "Doors closed.",
+        "nowindows": "This car's windows don't roll down.",
+        "windowsdown": "Windows down.",
+        "windowsup": "Windows up.",
+        "engineoff": "Engine off.",
+        "engineon": "Engine on.",
+        "nohorn": "This car's horn is off.",
+        "domestory": "The story controls the dome right now.",
+        "nosiren": "This car has no siren.",
+        "radiolocked": "The radio is locked right now."
+      }
     },
     "paint": {
       "unsupported": "This vehicle has no CrystalCoat paint layer, so its color can't change.",
@@ -320,7 +435,45 @@
       "addedsome": "Added {count} weapons, {failed} failed.",
       "nothingtoremove": "You don't own any of the weapons shown.",
       "nothingshown": "No weapons are shown.",
-      "noneremoved": "You don't have any weapons to remove."
+      "noneremoved": "You don't have any weapons to remove.",
+      "kept": "{name} stays, it's equipped or a quest weapon.",
+      "dropped": "Dropped {name} x{count}.",
+      "dropfailed": "Couldn't drop {name}.",
+      "donthave": "You don't have any you can drop.",
+      "why": "{name}: {reason}",
+      "mine": {
+        "gone": "That weapon isn't in your inventory any more.",
+        "notthere": "It isn't there any more.",
+        "quest": "Quest items stay where they are.",
+        "worn": "Take it off first.",
+        "nostash": "The stash doesn't take these.",
+        "toofar": "Can't reach your stash here. Get near your vehicle or an apartment.",
+        "worthless": "It isn't worth anything.",
+        "failed": "That didn't work here.",
+        "dropped": "Dropped {name}.",
+        "stashed": "Moved {name} to your stash.",
+        "sold": "Sold {name} for {eddies} eddies.",
+        "removed": "Removed {name}.",
+        "cantequip": "You can't equip this yet.",
+        "storyputs": "The story puts this on, and it can't come off.",
+        "storyneeds": "The story needs it right now.",
+        "slotstory": "The story needs what's in that slot right now.",
+        "already": "{name} is already there.",
+        "equipped": "Equipped {name} in slot {slot}.",
+        "notworn": "{name} isn't equipped.",
+        "tookoff": "Took off {name}.",
+        "holdcopy": "Hold Duplicate to copy {name}, it's a quest weapon.",
+        "copyfailed": "Couldn't copy {name}.",
+        "copied": "Copied {name}.",
+        "tier": "{name} is now {tier}.",
+        "stuck": "{name} can't come off.",
+        "iconic": "Iconic weapons stay. Set Show to Iconic to move them."
+      },
+      "blackwalloff": "That one's off limits.",
+      "blackwallfailed": "The Blackwall didn't take on that one.",
+      "blackholeroom": "No room for a black hole there.",
+      "pickuptaught": "Got it. Shoot to throw it.",
+      "magnettaught": "Shoot to blast it all away."
     },
     "items": {
       "added": "Added {name} x{count}.",
@@ -336,13 +489,72 @@
       "eddies": "Added {count} eddies.",
       "eddiesfailed": "Couldn't add eddies.",
       "reloaded": "Loaded {count} items.",
-      "recipes": { "unlocked": "Unlocked {count} new recipes.", "known": "You already know these recipes.", "failed": "Couldn't unlock these recipes." }
+      "recipes": { "unlocked": "Unlocked {count} new recipes.", "known": "You already know these recipes.", "failed": "Couldn't unlock these recipes." },
+      "refused": "{name}: {reason}",
+      "kept": "{name}: quest items and things you're wearing stay.",
+      "dropped": "Dropped {name} x{count}.",
+      "droppededdies": "Dropped {count} eddies.",
+      "notenougheddies": "You don't have that many eddies.",
+      "why": {
+        "quest": "Quest items can't be removed or dropped.",
+        "nodrop": "Couldn't drop it here.",
+        "notowned": "You don't have one you can drop.",
+        "full": "Your stack is already full."
+      },
+      "stash": { "toofar": "Can't reach your stash here. Get near your vehicle or an apartment." },
+      "owned": {
+        "failed": "{name}: That didn't work here.",
+        "many": "{count}x {name}",
+        "nothing": "Nothing in this list could be moved.",
+        "one": "1 item",
+        "items": "{count} items",
+        "stayed": "{count} stayed.",
+        "why": {
+          "gone": "It isn't there any more.",
+          "quest": "Quest items stay where they are.",
+          "keycard": "Keycards stay, a door may need it.",
+          "iconic": "Iconic items stay. Set Tier to Iconic to move them.",
+          "worn": "Take it off first.",
+          "story": "The story needs it.",
+          "nostash": "The stash doesn't take these.",
+          "worthless": "It isn't worth anything."
+        },
+        "said": {
+          "drop": "Dropped {what}.",
+          "remove": "Removed {what}.",
+          "stash": "Moved {what} to your stash.",
+          "sell": "Sold {what} for {sum} eddies.",
+          "takeout": "Took out {what}.",
+          "unstash": "Removed {what} from your stash."
+        },
+        "use": {
+          "gone": "{name}: It isn't there any more.",
+          "cyberware": "{name}: A ripperdoc has to fit this.",
+          "quickhack": "{name}: Install it from the cyberdeck screen.",
+          "mod": "{name}: Fit it from the weapon or clothing screen.",
+          "storyneeds": "{name}: The story needs it right now.",
+          "storyputs": "{name}: The story puts this on, and it can't come off.",
+          "tookoff": "Took off {name}.",
+          "failed": "{name}: That didn't work here.",
+          "onslot": "{name} is already on your quick slot.",
+          "cantequip": "{name}: You can't equip this yet.",
+          "already": "{name} is already there.",
+          "slotstory": "The story needs what's in that slot right now.",
+          "equipped": "Equipped {name}.",
+          "nothing": "{name}: There's nothing to use here.",
+          "used": "Used {name}."
+        }
+      },
+      "drop": {
+        "vehicle": "Get out of the vehicle first.",
+        "quest": "Quest items can't be dropped.",
+        "equipped": "Unequip it first.",
+        "blocked": "The game doesn't let you drop this.",
+        "usedatonce": "This one is used the moment you get it."
+      }
     },
     "world": {
       "syncoff": "Sync to PC Time turned off to apply the new time.",
-      "freezeoff": "Time set to {time} and Freeze Time turned off.",
-      "skipheld": "Freeze Time and Sync to PC Time turned off for the skip.",
-      "skipped": "Skipped {count} days.",
       "scenetime": "The game is controlling time right now. Try again after the scene.",
       "weatherset": "Weather set to {weather}.",
       "weatherfailed": "The weather couldn't change. EasyTrainerUtility or Codeware is needed.",
@@ -352,7 +564,15 @@
       "factfailed": "{name} didn't change.",
       "factname": "Type a fact name first.",
       "gamefactsloaded": "Loaded {count} game facts.",
-      "gamefactsfailed": "The game facts data couldn't be read."
+      "gamefactsfailed": "The game facts data couldn't be read.",
+      "choiceset": "{name} set to {value}.",
+      "arcadealready": "{game}: you're already first on this save.",
+      "arcadewon": "{game}: first place.",
+      "clocklocked": "The game won't let the clock change right now.",
+      "frozen": "Time frozen at {time}.",
+      "preset": "{name}. It's {time}.",
+      "skippeddays": { "one": "Skipped 1 day. It's {time}.", "many": "Skipped {count} days. It's {time}." },
+      "skippedhours": { "one": "Skipped 1 hour. It's {time}.", "many": "Skipped {count} hours. It's {time}." }
     },
     "worldeditor": {
       "leavevehicle": "Leave the vehicle before opening the World Editor.",
@@ -462,6 +682,49 @@
       "mayreturn": "Removed {name}. It may come back.",
       "nothing": "No trainer effects to clear.",
       "clearedall": "Cleared {count} trainer effects."
+    },
+    "hud": {
+      "slot": "HUD theme: Custom {slot}.",
+      "piecereset": "{name} reset.",
+      "resetall": "HUD layout and colours reset.",
+      "fadecovers": "RGB Fade is on and covers your theme. Turn it off to see this one.",
+      "needsarchive": "The HUD themes file isn't installed."
+    },
+    "misc": {
+      "vision": { "reset": "Vision is back to normal." },
+      "flashlight": {
+        "reset": "Flashlight settings reset.",
+        "nolight": "There's no flashlight on this body.",
+        "night": "Only At Night is on, so it lights at 19:00.",
+        "aim": "It lights when you aim."
+      },
+      "firstequip": { "cleared": "First Equip cooldown cleared.", "reset": "First Equip is back to its defaults." }
+    },
+    "debug": {
+      "written": "{what} written to the log.",
+      "unblock": {
+        "fly": "Turn off Fly Vehicle first.",
+        "nothing": "Nothing is blocking driving.",
+        "done": "Driving unblocked.",
+        "fixed": "Driving was blocked. Fixed.",
+        "failed": "Couldn't unblock driving."
+      }
+    },
+    "player": { "missing": "V isn't here yet.", "notv": "Only works while you're playing as V." },
+    "teleport": {
+      "passenger": "You can't teleport as a passenger.",
+      "scene": "You can't teleport during this scene.",
+      "failed": "Couldn't teleport there."
+    },
+    "pickup": {
+      "story": "The story needs that one.",
+      "occupied": "Someone's in that one.",
+      "companion": "Your companion stays put.",
+      "kid": "You can't pick up kids.",
+      "vendor": "Vendors stay put.",
+      "ally": "That one's on your side.",
+      "held": "That one's held by something else.",
+      "strong": "That one's too strong to pick up."
     }
   },
   "vehicles": {
@@ -737,13 +1000,17 @@
       }
     },
     "loading": "Reading vehicles",
-    "settings": { "label": "Settings", "tip": "Spawner options, bounce speed and the Nitro, Bunny Hop and Instant Stop keys." },
+    "settings": {
+      "label": "Settings",
+      "tip": "Spawner options, bounce speed, Ejector height and the Nitro, Bunny Hop, Instant Stop and Cruise Control keys."
+    },
     "controls": {
       "title": "Driving Controls",
       "nitro": { "label": "Nitro", "tip": "Hold to fire nitro while Nitro is on." },
       "bunnyhop": { "label": "Bunny Hop", "tip": "Press to hop while Bunny Hop is on." },
       "stop": { "label": "Instant Stop", "tip": "Press to stop dead while Instant Stop is on." },
-      "reset": { "label": "Reset Controls", "tip": "Put the keys back to Shift, Alt and Ctrl." }
+      "reset": { "label": "Reset Controls", "tip": "Put the keys back to Shift, Alt, Ctrl and C, with L3 for Cruise Control on a pad." },
+      "cruise": { "label": "Cruise Control", "tip": "Press this while driving to hold your speed or let go. One button or a combo." }
     },
     "mounted": { "none": "You're not in a vehicle." },
     "driving": "Driving",
@@ -855,6 +1122,83 @@
       "paint": "CrystalCoat",
       "paintable": "Supported",
       "notpaintable": "Not Supported"
+    },
+    "fly": {
+      "label": "Fly Vehicle",
+      "tip": "Flies the vehicle you're driving.",
+      "enabled": { "label": "Fly Vehicle", "tip": "Turn it off to land." },
+      "handling": "Handling",
+      "topspeed": { "label": "Top Speed", "tip": "How fast it flies without boost." },
+      "boost": { "label": "Boost", "tip": "How much faster you go while boosting." },
+      "agility": { "label": "Agility", "tip": "How quickly it turns and tilts." },
+      "autolevel": { "label": "Auto Level", "tip": "Straightens up when you let go of the stick." },
+      "hud": "HUD",
+      "gauge": { "label": "Flight HUD", "tip": "Shows your speed and height while flying.", "up": "{height} m up" },
+      "guide": { "label": "Controls HUD", "tip": "Shows the fly buttons while flying." },
+      "guideside": { "label": "Controls HUD Position", "tip": "Which side of the screen the Controls HUD sits on." },
+      "sides": { "right": "Right", "left": "Left" },
+      "buttons": "Buttons",
+      "controls": {
+        "forward": { "label": "Forward", "tip": "Hold to fly forward." },
+        "slowdown": { "label": "Slow Down", "tip": "Hold to slow down." },
+        "boost": { "label": "Boost", "tip": "Hold to fly faster." },
+        "turnleft": { "label": "Turn Left", "tip": "Hold to turn left." },
+        "turnright": { "label": "Turn Right", "tip": "Hold to turn right." },
+        "up": { "label": "Up", "tip": "Hold to climb." },
+        "down": { "label": "Down", "tip": "Hold to drop." },
+        "nosedown": { "label": "Tilt Down", "tip": "Hold to tip the nose down. The left stick also works." },
+        "noseup": { "label": "Tilt Up", "tip": "Hold to lift the nose. The left stick also works." },
+        "rollleft": { "label": "Roll Left", "tip": "Hold to roll left. The left stick also works." },
+        "rollright": { "label": "Roll Right", "tip": "Hold to roll right. The left stick also works." }
+      },
+      "stick": { "label": "Left stick: tilt and roll.", "tip": "On a pad the left stick tilts and rolls the vehicle." },
+      "resetcontrols": { "label": "Reset Buttons", "tip": "Put every fly button back to its default." },
+      "panel": {
+        "title": "Fly Vehicle",
+        "modes": { "hover": "Hover", "flying": "Flying", "boost": "Boost", "landing": "Landing" },
+        "rows": {
+          "forward": "Forward / Slow Down",
+          "turn": "Turn",
+          "updown": "Up / Down",
+          "boost": "Boost",
+          "tilt": "Tilt",
+          "roll": "Roll"
+        },
+        "cells": { "speed": "Speed", "height": "Height", "climb": "Climb", "heading": "Heading" },
+        "height": "{height} m",
+        "climb": "{value} m/s",
+        "compass": { "n": "N", "ne": "NE", "e": "E", "se": "SE", "s": "S", "sw": "SW", "w": "W", "nw": "NW" }
+      }
+    },
+    "tyres": { "label": "Bulletproof Tyres", "tip": "Your vehicle's tyres fix themselves the moment they pop." },
+    "cruise": { "label": "Cruise Control", "tip": "Press its button to hold your speed. Set the button in Settings." },
+    "eject": { "label": "Ejector Seat", "tip": "Throws you out of the driver's seat and high into the air." },
+    "ejectheight": { "label": "Ejector Height", "tip": "How high Ejector Seat throws you." },
+    "strip": { "label": "Strip Car", "tip": "Knocks the bumpers and other loose parts off the car you drive or aim at." },
+    "car": {
+      "label": "Car Controls",
+      "tip": "Doors, engine, siren and radio of the car you're in or last spawned.",
+      "open": { "label": "Open All Doors", "tip": "Opens every door the car has." },
+      "close": { "label": "Close All Doors", "tip": "Also closes the trunk and the hood." },
+      "fl": { "label": "Front Left Door", "tip": "Opens or closes this door." },
+      "fr": { "label": "Front Right Door", "tip": "Opens or closes this door." },
+      "bl": { "label": "Back Left Door", "tip": "Opens or closes this door." },
+      "br": { "label": "Back Right Door", "tip": "Opens or closes this door." },
+      "trunk": { "label": "Trunk", "tip": "Opens or closes the trunk." },
+      "hood": { "label": "Hood", "tip": "Opens or closes the hood." },
+      "windows": "Windows",
+      "windown": { "label": "All Windows Down", "tip": "Rolls every window down." },
+      "winup": { "label": "All Windows Up", "tip": "Rolls every window up." },
+      "car": "Car",
+      "engine": { "label": "Engine", "tip": "Turns the engine off or back on." },
+      "horn": { "label": "Honk", "tip": "Sounds the horn." },
+      "siren": { "label": "Siren", "tip": "Police and emergency vehicles only." },
+      "sirens": { "off": "Off", "lights": "Lights", "sound": "Sound", "both": "Lights And Sound" },
+      "dome": { "label": "Crystal Dome", "tip": "Only on cars that have one, like the Aerondight." },
+      "radio": "Radio",
+      "station": { "label": "Station", "tip": "Changes the car's radio station." },
+      "stations": { "off": "Off" },
+      "state": { "open": "Open", "closed": "Closed", "gone": "Gone", "on": "On", "off": "Off" }
     }
   },
   "weapons": {
@@ -867,17 +1211,49 @@
     "management": "Weapon Management",
     "settings": {
       "label": "Settings",
-      "tip": "Force Gun, Gravity Gun and Teleport Gun tuning, plus the Blackwall key.",
+      "tip": "Force Gun, Pick Up Gun, Black Hole, Magnet Gun, Teleport Gun and Blackwall options.",
       "forcepower": { "label": "Force Gun Power", "tip": "How hard Force Gun shots launch things." },
-      "gravitydistance": { "label": "Gravity Gun Distance", "tip": "How far in front of you the Gravity Gun holds things." },
+      "pickupdistance": { "label": "Pick Up Distance", "tip": "How far in front of you the Pick Up Gun holds things." },
       "teleportrange": { "label": "Teleport Gun Range", "tip": "The farthest the Teleport Gun takes you." },
       "controls": "Controls",
       "keys": {
-        "blackwall": { "label": "Blackwall Key", "tip": "Press to Blackwall the NPC you're looking at." }
+        "blackwall": { "label": "Blackwall Key", "tip": "For Look + Button mode. One key or a combo." }
       },
-      "resetkeys": { "label": "Reset Controls", "tip": "Put the Blackwall key back to B." }
+      "resetkeys": { "label": "Reset Controls", "tip": "Put the Blackwall key back to B." },
+      "blackwall": "Blackwall",
+      "blackwallmode": { "label": "Blackwall Mode", "tip": "Hack who you shoot, or look at someone and press the button." },
+      "blackwallmodes": { "shoot": "Shoot", "look": "Look + Button" },
+      "blackhole": {
+        "title": "Black Hole",
+        "range": { "label": "Black Hole Pull Range", "tip": "How far the black hole reaches." },
+        "time": { "label": "Black Hole Time", "tip": "How long each black hole stays open." },
+        "end": { "label": "Black Hole End", "tip": "What happens to everything when the black hole closes." },
+        "ends": { "blast": "Blast", "letgo": "Let Go" },
+        "look": { "label": "Black Hole Colour", "tip": "Real is orange like a real black hole, Gun Beam uses the Gun Beam colour." },
+        "looks": { "real": "Real", "gunbeam": "Gun Beam" }
+      },
+      "keepholding": { "label": "Keep Holding", "tip": "The Pick Up Gun keeps its grip when you stop aiming." },
+      "gunbeam": {
+        "label": "Gun Beam",
+        "tip": "The colour of the Pick Up, Force and Magnet Gun effects.",
+        "styles": {
+          "theme": "Menu Theme",
+          "blue": "Blue",
+          "purple": "Purple",
+          "red": "Red",
+          "green": "Green",
+          "gold": "Gold",
+          "off": "Off"
+        }
+      },
+      "magnet": {
+        "title": "Magnet Gun",
+        "distance": { "label": "Magnet Distance", "tip": "How far in front of you the magnet sits." },
+        "range": { "label": "Magnet Range", "tip": "How far away things get pulled in." },
+        "power": { "label": "Magnet Blast Power", "tip": "How hard shooting blasts everything away." }
+      }
     },
-    "weaponitems": { "label": "Weapon Items", "tip": "Add any weapon to your inventory, iconic and stash wall ones included." },
+    "weaponitems": { "label": "Weapon Items", "tip": "Add, remove or drop any weapon in the game." },
     "ammo": {
       "label": "Ammo Manager",
       "tip": "Add or remove ammo of each type.",
@@ -914,7 +1290,7 @@
     "speedcola": { "label": "Speed Cola", "tip": "Reloads about five times faster. Weapon Tuning sets a custom speed." },
     "rapidfire": { "label": "Rapid Fire", "tip": "Fires about ten times faster. Weapon Tuning sets a custom rate." },
     "norecoil": { "label": "No Recoil", "tip": "Removes recoil kick from every gun." },
-    "onehitkills": { "label": "One-Hit Kills", "tip": "Anything you hit dies, except characters the story protects." },
+    "onehitkills": { "label": "One-Hit Kills", "tip": "Anything you hit dies, except your allies." },
     "alwayscrit": { "label": "Always Critical", "tip": "Every hit is a critical hit." },
     "insanecritdamage": { "label": "Insane Critical Damage", "tip": "Critical hits deal massive extra damage." },
     "shotgunspray": { "label": "Shotgun Spray", "tip": "Adds 12 extra pellets to every shot." },
@@ -922,14 +1298,14 @@
     "penetrationrounds": { "label": "Penetration Rounds", "tip": "Bullets ignore armor and pierce cover like charged tech weapons." },
     "hipfireaccuracy": { "label": "Hipfire Accuracy", "tip": "No bullet spread when firing from the hip." },
     "adsaccuracy": { "label": "ADS Accuracy", "tip": "No bullet spread when aiming down sights." },
-    "forcegun": { "label": "Force Gun", "tip": "Shots launch whatever you hit, twice as hard when dual wielding. Set the power in Settings." },
-    "gravitygun": { "label": "Gravity Gun", "tip": "Aim at a car, body or object to hold it. Shoot to throw it." },
+    "forcegun": { "label": "Force Gun", "tip": "Shots launch what you aim at. Set the power in Settings." },
+    "pickupgun": { "label": "Pick Up Gun", "tip": "Aim at something to pick it up, shoot to throw it." },
     "flyingthundergod": { "label": "Flying Thunder God Technique", "tip": "Throw a knife to teleport to where it lands." },
     "smartblade": { "label": "Smart Blade Return", "tip": "Thrown knives come straight back to you." },
     "teleportgun": { "label": "Teleport Gun", "tip": "Shooting teleports you to your crosshair. Set the range in Settings." },
     "blackwall": {
-      "label": "Blackwall",
-      "tip": "Look at an NPC and press the Blackwall key (B) to fry them. Change the key in Settings.",
+      "label": "Blackwall Gun",
+      "tip": "Hacks NPCs with the Blackwall. Set how in Settings.",
       "kid1": "Wait, why are we aiming at a kid here? Let's maybe not do that.",
       "kid2": "Okay, why are we trying that again? You do realize that's a kid, right?",
       "kid3": "Seriously, dude? There's an entire city of people and you keep picking the kid?",
@@ -960,7 +1336,7 @@
     },
     "givewall": { "label": "Give All Wall Weapons", "tip": "Adds every weapon that fits your apartment stash wall." },
     "giveiconic": { "label": "Give All Iconic Weapons", "tip": "Adds every iconic weapon." },
-    "removeall": { "label": "Remove All Weapons", "tip": "Hold to remove every weapon from your inventory." },
+    "removeall": { "label": "Remove All Weapons", "tip": "Hold to delete all your weapons, even iconic ones. Quest ones stay." },
     "tuning": {
       "label": "Weapon Tuning",
       "tip": "Tune damage, fire rate, reload, recoil and more on the weapon in your hands.",
@@ -1020,13 +1396,17 @@
       "count": "{count} {title}",
       "action": {
         "label": "Inventory Action",
-        "tip": "Choose to add or remove weapons.",
+        "tip": "Drop makes a new one and puts it on the ground. Drop Mine uses yours.",
         "add": "Add",
         "addtip": "Add copies to your inventory.",
         "remove": "Remove",
-        "removetip": "Remove copies from your inventory."
+        "removetip": "Remove copies from your inventory.",
+        "drop": "Drop",
+        "droptip": "Makes a new one and drops it at your feet.",
+        "dropmine": "Drop Mine",
+        "dropminetip": "Drops the ones you own at your feet."
       },
-      "quantity": { "label": "Quantity", "tip": "Number of copies to add or remove per press." },
+      "quantity": { "label": "Quantity", "tip": "How many copies each press adds, removes or drops." },
       "tier": { "label": "Tier", "tip": "Only show weapons of this tier." },
       "class": { "label": "Class", "tip": "Only show Power, Tech, Smart, Blade or Blunt weapons." },
       "sort": {
@@ -1084,8 +1464,120 @@
         "wallowned": "Stash Wall Weapons",
         "outof": "{count} of {total}",
         "ownednote": "Open Owned Weapons to manage them."
+      },
+      "givetier": { "label": "Add At Tier", "tip": "The tier you get.", "listed": "As Listed" },
+      "nomods": { "label": "Empty Mod Slots", "tip": "Adds weapons without the mods some come with." },
+      "dropnote": {
+        "new": { "label": "Pick A Weapon Below To Drop", "tip": "Drop works one weapon at a time." },
+        "mine": { "label": "Pick A Weapon Below To Drop Yours", "tip": "Drop Mine works one weapon at a time." }
+      },
+      "summary": { "drop": "Drop {count}", "dropmine": "Drop Mine {count}" }
+    },
+    "tiers": {
+      "t0": "Tier 1",
+      "t1": "Tier 1+",
+      "t2": "Tier 2",
+      "t3": "Tier 2+",
+      "t4": "Tier 3",
+      "t5": "Tier 3+",
+      "t6": "Tier 4",
+      "t7": "Tier 4+",
+      "t8": "Tier 5",
+      "t9": "Tier 5+",
+      "t10": "Tier 5++"
+    },
+    "myweapons": {
+      "label": "My Weapons",
+      "tip": "Equip, drop, stash, upgrade or copy the weapons you own.",
+      "show": {
+        "label": "Show",
+        "tip": "Which of your weapons the list shows.",
+        "all": "All",
+        "guns": "Guns",
+        "melee": "Melee",
+        "equipped": "Equipped",
+        "notequipped": "Not Equipped",
+        "iconic": "Iconic"
+      },
+      "sort": {
+        "label": "Sort By",
+        "tip": "Order of the list.",
+        "name": "Name",
+        "tier": "Tier",
+        "newest": "Newest",
+        "dps": "DPS",
+        "weight": "Weight",
+        "value": "Value"
+      },
+      "loading": { "label": "Reading Your Weapons", "tip": "The list fills in a moment." },
+      "none": { "label": "No Weapons With This Filter", "tip": "Change Show to see more of your weapons." },
+      "count": "{count} Weapons",
+      "countone": "1 Weapon",
+      "row": { "tip": "Opens everything you can do with it." },
+      "gone": { "label": "You Don't Have This Weapon Any More", "tip": "It was dropped, sold, stashed or removed." },
+      "equip": { "label": "Equip In Slot {slot}", "tip": "Puts it in this weapon slot.", "empty": "Empty", "here": "Here" },
+      "unequip": { "label": "Unequip", "tip": "Takes it out of its weapon slot." },
+      "manage": "Manage",
+      "drop": { "label": "Drop", "tip": "Drops it at your feet." },
+      "stash": { "label": "Move To Stash", "tip": "Puts it in your apartment stash or your car's trunk, whichever is close." },
+      "duplicate": {
+        "label": "Duplicate",
+        "tip": "Gives you another one with the same tier and attachments.",
+        "questtip": "Hold to copy this quest weapon, but the copy can't be removed after."
+      },
+      "sell": { "label": "Sell", "tip": "Hold to sell it for {value} eddies.", "nothing": "It isn't worth anything." },
+      "remove": { "label": "Remove", "tip": "Hold to delete it." },
+      "tier": "Tier",
+      "newtier": { "label": "New Tier", "tip": "The tier Set Tier gives it." },
+      "settier": { "label": "Set Tier", "tip": "Changes this weapon to New Tier." },
+      "parts": "Attachments And Mods",
+      "part": { "takeoff": "Take Off", "tip": "Takes it off and puts it in your backpack." },
+      "noparts": { "label": "Nothing Fitted", "tip": "This weapon has no attachments or mods to take off." },
+      "details": {
+        "title": "Details",
+        "tip": "Stats for this copy of the weapon.",
+        "damage": "Damage Per Hit",
+        "dps": "DPS",
+        "rate": "Attacks Per Second",
+        "count": "Count",
+        "weight": "Weight",
+        "value": "Value",
+        "each": "{value} each",
+        "eddies": "{value} eddies"
+      },
+      "mark": {
+        "slot": "Slot {slot}",
+        "left": "Slot {slot} Left",
+        "equipped": "Equipped",
+        "quest": "Quest",
+        "iconic": "Iconic",
+        "iconictier": "Iconic {tier}"
+      },
+      "value": { "weight": "{value} weight", "eddies": "{value} eddies", "dps": "{value} DPS" },
+      "info": {
+        "weapon": "Weapon",
+        "status": "Status",
+        "tier": "Tier",
+        "count": "Count",
+        "dps": "DPS",
+        "weight": "Weight",
+        "value": "Value",
+        "quest": "A quest weapon. It can be equipped, copied and upgraded but not dropped, stashed, sold or removed.",
+        "note": "Open it to equip, drop, stash, sell, copy or change its tier."
       }
-    }
+    },
+    "specialweapons": "Special Weapons",
+    "elementalrounds": {
+      "label": "Elemental Rounds",
+      "tip": "Every hit adds burn, shock, poison or bleeding.",
+      "types": { "none": "None", "burn": "Burn", "shock": "Shock", "poison": "Poison", "bleed": "Bleed", "all": "All Four" }
+    },
+    "slowmogun": { "label": "Slow-Mo Gun", "tip": "Hits slow people down to a crawl for this long." },
+    "zerogun": { "label": "Zero-G Gun", "tip": "Hits make people float up for this long." },
+    "balloongun": { "label": "Balloon Gun", "tip": "Hits tie a balloon to people and float them up into the sky." },
+    "homerun": { "label": "Home Run", "tip": "Baseball bat hits launch people this hard." },
+    "blackhole": { "label": "Black Hole Gun", "tip": "Shoot to open a black hole that pulls in everything near it." },
+    "magnetgun": { "label": "Magnet Gun", "tip": "Aim to pull everything nearby together, shoot to blast it away." }
   },
   "items": {
     "title": "Items",
@@ -1100,7 +1592,124 @@
       "every": { "label": "Everything in {category}", "tip": "Every item in this category in one list." },
       "list": { "tip": "{count} items in this group." }
     },
-    "owned": { "label": "My Inventory", "tip": "Review, add or remove items you own.", "title": "Owned Items" },
+    "owned": {
+      "label": "My Inventory",
+      "tip": "Review, add or remove items you own.",
+      "title": "Owned Items",
+      "amount": { "label": "Amount", "tip": "How many of a stack each press moves." },
+      "amounts": { "one": "One", "ten": "Ten", "all": "All" },
+      "tier": { "label": "Tier", "tip": "Only show items of this tier." },
+      "tierfilter": {
+        "any": "Any",
+        "iconic": "Iconic",
+        "tier5": "Tier 5",
+        "tier4": "Tier 4",
+        "tier3": "Tier 3",
+        "tier2": "Tier 2",
+        "tier1": "Tier 1"
+      },
+      "sort": { "label": "Sort By", "tip": "Order of the lists." },
+      "sorts": { "name": "Name", "tier": "Tier", "newest": "Newest", "count": "Count", "weight": "Weight", "value": "Value" },
+      "categories": "Categories",
+      "groups": {
+        "weapons": { "label": "Weapons", "tip": "Guns, blades and everything else you fight with." },
+        "consumables": { "label": "Consumables", "tip": "Food, drinks, medicine and boosters." },
+        "grenades": { "label": "Grenades", "tip": "Every grenade you carry." },
+        "clothing": { "label": "Clothing", "tip": "Every piece of clothing." },
+        "cyberware": { "label": "Cyberware", "tip": "Implants and cyberware shards." },
+        "quickhacks": { "label": "Quickhacks", "tip": "Quickhacks you haven't installed." },
+        "mods": { "label": "Mods & Attachments", "tip": "Scopes, muzzles, weapon mods and clothing mods." },
+        "crafting": { "label": "Crafting & Upgrades", "tip": "Crafting components and grenade parts." },
+        "junk": { "label": "Junk", "tip": "Junk and jewelry." },
+        "readables": { "label": "Readables", "tip": "Shards and data banks." },
+        "misc": { "label": "Miscellaneous", "tip": "Everything that fits nowhere else." }
+      },
+      "loading": { "label": "Reading Your Items", "tip": "The list shows up in a moment." },
+      "empty": { "label": "Nothing Here", "tip": "Nothing here with these filters." },
+      "unavailable": "Not Available Here",
+      "note": {
+        "mine": { "label": "Details Only", "tip": "Set Action in My Items to do more than look." },
+        "stash": { "label": "Details Only", "tip": "Set Action in V's Stash to take out or remove." },
+        "use": { "label": "Use Or Equip", "tip": "Select something to use it or put it on." }
+      },
+      "count": { "one": "1 item", "many": "{count} items" },
+      "rowtips": {
+        "details": "Shows its details.",
+        "use": "Uses it, puts it on or takes it off.",
+        "drop": "Drops it at your feet.",
+        "remove": "Deletes it.",
+        "stash": "Puts it in your stash.",
+        "sell": "Sells it for eddies.",
+        "takeout": "Moves it to your backpack.",
+        "unstash": "Deletes it from your stash."
+      },
+      "all": {
+        "drop": {
+          "label": "Drop All Shown",
+          "tip": "Drops everything in this list except equipped, quest, iconic and favorite items. Hold to confirm."
+        },
+        "remove": {
+          "label": "Remove All Shown",
+          "tip": "Deletes everything in this list except equipped, quest, iconic and favorite items. Hold to confirm."
+        },
+        "stash": {
+          "label": "Move All To Stash",
+          "tip": "Stashes everything in this list except equipped, quest and favorite items. Hold to confirm."
+        },
+        "sell": {
+          "label": "Sell All Shown",
+          "tip": "Sells everything in this list except equipped, quest, iconic and favorite items. Hold to confirm."
+        },
+        "takeout": { "label": "Take Out All Shown", "tip": "Moves everything in this list to your backpack. Hold to confirm." },
+        "unstash": {
+          "label": "Remove All Shown",
+          "tip": "Deletes everything in this list except quest, iconic and favorite items. Hold to confirm."
+        },
+        "iconic": "Iconic items go too. Equipped, quest and favorite ones stay. Hold to confirm."
+      },
+      "tiers": {
+        "t0": "Tier 1",
+        "t1": "Tier 1+",
+        "t2": "Tier 2",
+        "t3": "Tier 2+",
+        "t4": "Tier 3",
+        "t5": "Tier 3+",
+        "t6": "Tier 4",
+        "t7": "Tier 4+",
+        "t8": "Tier 5",
+        "t9": "Tier 5+",
+        "t10": "Tier 5++"
+      },
+      "marks": {
+        "slot": "Slot {slot}",
+        "slotleft": "Slot {slot} Left",
+        "equipped": "Equipped",
+        "quest": "Quest",
+        "iconic": "Iconic",
+        "iconictier": "Iconic {tier}",
+        "weight": "{value} weight",
+        "eddies": "{value} eddies"
+      },
+      "shard": "Shard",
+      "info": {
+        "item": "Item",
+        "type": "Type",
+        "tier": "Tier",
+        "damage": "Damage Per Hit",
+        "dps": "DPS",
+        "rate": "Attacks Per Second",
+        "count": "Count",
+        "weight": "Weight",
+        "value": "Value",
+        "equipped": "Equipped",
+        "quest": "Quest Item",
+        "favourite": "Favorite",
+        "yes": "Yes",
+        "each": "{value} each",
+        "eddies": "{value} eddies",
+        "eddieseach": "{value} eddies each"
+      }
+    },
     "recent": {
       "label": "Recently Used",
       "tip": "The last items you added or removed.",
@@ -1134,12 +1743,14 @@
     },
     "action": {
       "label": "Inventory Action",
-      "tip": "Choose to add or remove items.",
+      "tip": "Drop makes new ones and puts them on the ground. Drop Mine uses yours.",
       "add": { "label": "Add", "tip": "Add copies to your inventory." },
       "remove": { "label": "Remove", "tip": "Remove copies from your inventory." },
-      "removeall": { "label": "Remove All", "tip": "Remove every copy you own." }
+      "removeall": { "label": "Remove All", "tip": "Remove every copy you own." },
+      "drop": { "label": "Drop", "tip": "Makes new copies and puts them on the ground in front of you." },
+      "dropmine": { "label": "Drop Mine", "tip": "Drops copies you already carry." }
     },
-    "quantity": { "label": "Quantity", "tip": "Amount applied each time you select an item." },
+    "quantity": { "label": "Quantity", "tip": "How many each press adds, removes or drops." },
     "quality": { "label": "Quality", "tip": "Only show items of this quality." },
     "craftable": { "label": "Craftable Only", "tip": "Only show items that have a crafting recipe." },
     "sort": {
@@ -1156,7 +1767,14 @@
       "remove": { "label": "Remove Every Item Shown", "tip": "Remove the quantity of every item in the list below." },
       "removeall": { "label": "Remove Every Copy Shown", "tip": "Remove every copy of each item in the list below." }
     },
-    "row": { "tip": "Apply the inventory action to this item." },
+    "row": {
+      "tip": "Apply the inventory action to this item.",
+      "quest": "Quest",
+      "questlocked": "Quest items stay where they are.",
+      "questadd": "Hold to add it. It's a quest item, so it can't be removed after.",
+      "questwear": "Quest clothing. You can add it, but it can't be removed after.",
+      "usedatonce": "Used the moment you get it, and you can't take it back."
+    },
     "none": { "label": "No Items Found", "tip": "No items match the current filters." },
     "quickadd": "Quick Add",
     "eddies": { "label": "Add Eddies", "tip": "Pick an amount, then select to add that many eddies." },
@@ -1175,11 +1793,11 @@
     },
     "recipes": {
       "all": { "label": "Unlock Every Crafting Recipe", "tip": "Hold to learn every mod, quickhack, weapon, clothing and grenade recipe." },
-      "mods": { "label": "Mod Recipes", "tip": "Learn every cyberware and weapon mod recipe." },
-      "quickhacks": { "label": "Quickhack Recipes", "tip": "Learn every quickhack recipe." },
-      "weapons": { "label": "Weapon Recipes", "tip": "Learn every weapon recipe." },
-      "clothing": { "label": "Clothing Recipes", "tip": "Learn every clothing recipe." },
-      "grenades": { "label": "Grenade Recipes", "tip": "Learn every grenade recipe." }
+      "mods": { "label": "Mod Recipes", "tip": "Hold to learn every cyberware and weapon mod recipe." },
+      "quickhacks": { "label": "Quickhack Recipes", "tip": "Hold to learn every quickhack recipe." },
+      "weapons": { "label": "Weapon Recipes", "tip": "Hold to learn every weapon recipe." },
+      "clothing": { "label": "Clothing Recipes", "tip": "Hold to learn every clothing recipe." },
+      "grenades": { "label": "Grenade Recipes", "tip": "Hold to learn every grenade recipe." }
     },
     "database": {
       "title": "Database",
@@ -1273,7 +1891,37 @@
       "yes": "Yes",
       "no": "No",
       "unlisted": "Unlisted"
-    }
+    },
+    "summary": { "drop": "Drop {count}", "dropmine": "Drop {count} Mine" },
+    "dropnote": {
+      "label": "Drop One Item At A Time",
+      "tip": "Select an item below to drop it. New copies of items that don't stack stop at 20."
+    },
+    "mine": {
+      "label": "My Items",
+      "tip": "Use, equip, drop, remove, stash or sell what you carry.",
+      "title": "My Items",
+      "action": { "label": "Action", "tip": "What selecting an item does." },
+      "jobs": {
+        "details": "Details Only",
+        "use": "Use Or Equip",
+        "drop": "Drop",
+        "remove": "Remove",
+        "stash": "Move To Stash",
+        "sell": "Sell"
+      },
+      "hide": { "label": "Hide Equipped", "tip": "Leaves out what you're wearing or using." }
+    },
+    "stash": {
+      "label": "V's Stash",
+      "tip": "Take things out of your stash or put them in from anywhere.",
+      "title": "V's Stash",
+      "action": { "label": "Action", "tip": "What selecting an item does." },
+      "jobs": { "details": "Details Only", "takeout": "Take Out", "unstash": "Remove" },
+      "putin": { "label": "Put Items In", "tip": "Opens My Items with Action set to Move To Stash." }
+    },
+    "dropamount": { "label": "Drop Amount", "tip": "How many of your own eddies Drop Eddies puts on the ground." },
+    "dropeddies": { "label": "Drop Eddies", "tip": "Puts that much of your own money on the ground." }
   },
   "time": {
     "title": "Time",
@@ -1284,20 +1932,31 @@
     "minute": { "label": "Minute", "tip": "Set the minute." },
     "second": { "label": "Second", "tip": "Set the second." },
     "presets": "Quick Set",
-    "morning": { "label": "Morning", "tip": "Move the clock forward to 6 AM." },
+    "morning": { "label": "Morning", "tip": "Move the clock forward to 8 AM." },
     "noon": { "label": "Noon", "tip": "Move the clock forward to 12 PM." },
     "afternoon": { "label": "Afternoon", "tip": "Move the clock forward to 3 PM." },
-    "evening": { "label": "Evening", "tip": "Move the clock forward to 6 PM." },
-    "night": { "label": "Night", "tip": "Move the clock forward to 10 PM." },
+    "evening": { "label": "Evening", "tip": "Move the clock forward to 9 PM." },
+    "night": { "label": "Night", "tip": "Move the clock forward to 11 PM." },
     "skip": "Time Skip",
     "skipdays": { "label": "Skip Days", "tip": "Press to skip this many days." },
     "skipspeed": { "label": "Skip Speed", "tip": "Set how fast the skip runs." },
     "speed": "Freeze and Speed",
     "freeze": { "label": "Freeze Time", "tip": "Hold the clock at the current time." },
     "sync": { "label": "Sync to PC Time", "tip": "Match the in-game clock to your PC clock." },
-    "dayspeed": { "label": "Day Speed", "tip": "Speed up time between 6 AM and 6 PM." },
-    "nightspeed": { "label": "Night Speed", "tip": "Speed up time between 6 PM and 6 AM." },
-    "lapse": { "label": "Time Lapse", "tip": "Keep time moving forward at this speed." }
+    "dayspeed": { "label": "Day Speed", "tip": "Speed up time between 6 AM and 8 PM." },
+    "nightspeed": { "label": "Night Speed", "tip": "Speed up time between 8 PM and 6 AM." },
+    "lapse": { "label": "Time Lapse", "tip": "Runs the clock this many times faster, on top of Day Speed and Night Speed." },
+    "midnight": { "label": "Midnight", "tip": "Move the clock forward to 12 AM." },
+    "dawn": { "label": "Dawn", "tip": "Move the clock forward to 5 AM." },
+    "sunrise": { "label": "Sunrise", "tip": "Move the clock forward to 6 AM." },
+    "goldenhour": { "label": "Golden Hour", "tip": "Move the clock forward to 6 PM." },
+    "sunset": { "label": "Sunset", "tip": "Move the clock forward to 7 PM." },
+    "skiphours": { "label": "Skip Hours", "tip": "Press to skip this many hours." },
+    "worldspeed": "World Speed",
+    "slowmo": { "label": "Slow Motion", "tip": "Slows the whole world down." },
+    "options": "Options",
+    "smooth": { "label": "Smooth Time Changes", "tip": "The clock glides to a new time instead of jumping." },
+    "glide": { "label": "Change Duration", "tip": "Roughly how long a smooth time change takes." }
   },
   "weather": {
     "title": "Weather",
@@ -1342,7 +2001,8 @@
       "unlocks": { "label": "Unlocks", "tip": "Game systems the story unlocks." },
       "censorship": { "label": "Censorship", "tip": "The game's own regional content filters." },
       "friends": { "label": "Friends", "tip": "Friendships and favors later scenes read." },
-      "sidejobs": { "label": "Side Jobs", "tip": "Side job outcomes the game reads later." }
+      "sidejobs": { "label": "Side Jobs", "tip": "Side job outcomes the game reads later." },
+      "arcade": { "label": "Arcade", "tip": "Take first place in the arcade games." }
     },
     "custom": {
       "label": "Custom Fact",
@@ -1359,7 +2019,12 @@
       "unread": "Reading",
       "setto": "Sets the fact to {value}.",
       "note": "Written into your save the next time you save.",
-      "risky": "Best changed after its quest is done."
+      "risky": "Best changed after its quest is done.",
+      "values": "Values The Game Uses",
+      "countsup": "counts up",
+      "clearall": "Clears all of them.",
+      "onlyone": "Marks this one and clears the others.",
+      "final": "The game hands out the rewards right away and they can't be taken back."
     },
     "items": {
       "judyromanceable": {
@@ -1386,16 +2051,6 @@
         "info": "Set at Johnny's grave in Chippin' In. The rooftop talk before the finale checks it to offer the secret ending."
       },
       "roguemetjohnny": { "label": "Rogue Met Johnny", "tip": "Mark that Rogue met Johnny through V.", "info": "The Afterlife epilogue and the ending boards check this." },
-      "jackiefamily": {
-        "label": "Jackie Sent to His Family",
-        "tip": "Mark Jackie's body as sent to Mama Welles.",
-        "info": "Set in the Delamain after The Heist. Heroes and later scenes check this."
-      },
-      "jackiedelamain": {
-        "label": "Jackie Left in the Delamain",
-        "tip": "Mark Jackie's body as left with the Delamain.",
-        "info": "Set when V tells the Delamain to wait. Heroes checks this."
-      },
       "mamawelles": { "label": "Talked to Mama Welles", "tip": "Mark the talk with Mama Welles as done.", "info": "From Heroes. The ending boards check this." },
       "dumdumdead": { "label": "Dum Dum Dead", "tip": "Mark Dum Dum as killed in The Pickup.", "info": "Later side content and the ending holograms check this." },
       "mitchrescued": { "label": "Mitch Rescued", "tip": "Mark Mitch as rescued.", "info": "Panam's messages and the ending boards check this." },
@@ -1455,26 +2110,6 @@
         "label": "Censor Same-Sex Content",
         "tip": "Hide same-sex content.",
         "info": "Internet pages, Lizzie's Bar and some gigs check this. The game may set it again when a save loads."
-      },
-      "judyending": {
-        "label": "Judy Ending Partner",
-        "tip": "Mark Judy as V's partner for the ending.",
-        "info": "The epilogues and the ending boards check this. Mark only one partner."
-      },
-      "panamending": {
-        "label": "Panam Ending Partner",
-        "tip": "Mark Panam as V's partner for the ending.",
-        "info": "The epilogues and the ending boards check this. Mark only one partner."
-      },
-      "riverending": {
-        "label": "River Ending Partner",
-        "tip": "Mark River as V's partner for the ending.",
-        "info": "The epilogues and the ending boards check this. Mark only one partner."
-      },
-      "kerryending": {
-        "label": "Kerry Ending Partner",
-        "tip": "Mark Kerry as V's partner for the ending.",
-        "info": "The epilogues and the ending boards check this. Mark only one partner."
       },
       "judyvisits": {
         "label": "Judy Apartment Visits",
@@ -1587,6 +2222,107 @@
         "label": "Japantown Apartment",
         "tip": "Mark the Japantown apartment as bought.",
         "info": "The apartment and the apartment website check this. It skips the purchase."
+      },
+      "endingpartner": {
+        "label": "Ending Partner",
+        "tip": "Who V is with in the ending. Also turns on that relationship, and None doesn't turn it off.",
+        "info": "Set by the call on the rooftop before the finale. The epilogues and the ending boards check this.",
+        "values": { "none": "None", "judy": "Judy", "panam": "Panam", "river": "River", "kerry": "Kerry" }
+      },
+      "roguelover": {
+        "label": "Johnny Kissed Rogue",
+        "tip": "Mark that Johnny and Rogue kissed at the drive-in.",
+        "info": "Set by the kiss at the drive-in in Blistering Love."
+      },
+      "jackiebody": {
+        "label": "Jackie's Body",
+        "tip": "Where Jackie went after the heist. Set it before Heroes.",
+        "info": "Set in the Delamain after The Heist. Heroes checks this once when it starts.",
+        "values": { "notset": "Not Set", "vik": "Vik", "mama": "Mama Welles", "delamain": "Delamain" }
+      },
+      "fingersdead": {
+        "label": "Fingers Dead",
+        "tip": "Mark Fingers as dead. Best changed after its quest.",
+        "info": "New Dawn Fades checks this for the columbarium."
+      },
+      "placidedead": {
+        "label": "Placide Dead",
+        "tip": "Mark Placide as dead. Best changed after its quest.",
+        "info": "Set when Placide dies in I Walk the Line."
+      },
+      "odadead": { "label": "Oda Dead", "tip": "Mark Oda as dead. Best changed after its quest.", "info": "The finale checks this." },
+      "weylanddead": {
+        "label": "Weyland Dead",
+        "tip": "Mark Weyland as dead. Best changed after its quest.",
+        "info": "New Dawn Fades checks this for the columbarium."
+      },
+      "sauldead": { "label": "Saul Dead", "tip": "Mark Saul as dead. Best changed after its quest.", "info": "The ending boards check this." },
+      "hiromidead": {
+        "label": "Hiromi Dead",
+        "tip": "Mark Hiromi as dead. Best changed after its quest.",
+        "info": "New Dawn Fades checks this for the columbarium."
+      },
+      "rubydead": {
+        "label": "Ruby Dead",
+        "tip": "Mark Ruby as dead. Best changed after its quest.",
+        "info": "New Dawn Fades checks this for the columbarium."
+      },
+      "joshuakilled": {
+        "label": "Joshua Killed",
+        "tip": "Mark Joshua as killed. Best changed after its quest.",
+        "info": "Set in There Is A Light That Never Goes Out."
+      },
+      "buckdead": {
+        "label": "Buck Dead",
+        "tip": "Mark Buck as dead. Best changed after Beat on the Brat.",
+        "info": "Set in Buck's fight in Beat on the Brat."
+      },
+      "rhinodead": {
+        "label": "Rhino Dead",
+        "tip": "Mark Rhino as dead. Best changed after Beat on the Brat.",
+        "info": "Set in Rhino's fight in Beat on the Brat."
+      },
+      "studdead": {
+        "label": "Stud Dead",
+        "tip": "Mark Stud as dead. Best changed after Burning Desire.",
+        "info": "Set and checked in Burning Desire."
+      },
+      "shankkilled": {
+        "label": "Shank Killed",
+        "tip": "Mark Shank as killed. Best changed after Dazed and Confused.",
+        "info": "Messages and follow-ups after Dazed and Confused check this."
+      },
+      "jagokilled": {
+        "label": "Jago Killed",
+        "tip": "Mark Jago as killed. Best changed after Run This Town.",
+        "info": "Run This Town and its city scenes check this."
+      },
+      "bennetkilled": {
+        "label": "Bennet Killed",
+        "tip": "Mark Bennet as killed. Best changed after Run This Town.",
+        "info": "Run This Town and its city scenes check this."
+      },
+      "breedead": {
+        "label": "Bree Dead",
+        "tip": "Mark Bree as dead. Best changed after Shot by Both Sides.",
+        "info": "Set when Shot by Both Sides ends. Its ending scenes check this."
+      },
+      "dantekilled": {
+        "label": "Dante Killed",
+        "tip": "Mark Dante as killed. Best changed after Shot by Both Sides.",
+        "info": "Set in the bunker in Shot by Both Sides."
+      },
+      "traumadrama": {
+        "label": "Win Trauma Drama",
+        "tip": "Puts you first. Follow the message you get to earn a toy.",
+        "info": "Writes first place on the leaderboard. The game sends the maker's messages and XP, and a job chain ends with a toy in V's apartment.",
+        "name": "Trauma Drama"
+      },
+      "roachrace": {
+        "label": "Win Roach Race",
+        "tip": "Puts you first. Prizes are in V's megabuilding apartment.",
+        "info": "Writes first place on the leaderboard. The game pays about 6,000 eddies, XP, an outfit and items, left in a box in V's megabuilding apartment.",
+        "name": "Roach Race"
       }
     },
     "all": {
@@ -1601,7 +2337,7 @@
         "categorytip": "Search the facts in this category."
       },
       "loading": { "label": "Loading Game Facts", "tip": "The fact list is loading." },
-      "missing": { "label": "Game Facts Not Found", "tip": "The Data/GameFacts files couldn't be read." },
+      "missing": { "label": "Game Facts Not Found", "tip": "The Config/GameFacts files couldn't be read." },
       "none": { "label": "No Facts Found", "tip": "No loaded fact matches the search." },
       "empty": { "label": "No Categories Loaded", "tip": "Open a category or load all facts before searching." },
       "loadall": { "label": "Load All Game Facts", "tip": "Load every category so search covers all facts." },
@@ -2015,7 +2751,12 @@
       "shared": "Also bound to {name}."
     },
     "names": { "cooldown": "No {name} Cooldown", "settime": "Set Time to {name}", "give": "Give {name}" },
-    "notes": { "savehere": "Save where you're standing under a numbered name.", "addeddies": "Add the eddies amount set on the Items page." }
+    "notes": {
+      "savehere": "Save where you're standing under a numbered name.",
+      "addeddies": "Add the eddies amount set on the Items page.",
+      "dropeddies": "Drop the eddies amount set on the Items page."
+    },
+    "enabled": { "label": "Hotkeys On", "tip": "Turns every hotkey on or off without clearing them." }
   },
   "bindpopup": {
     "title": "Bind Hotkey",
@@ -2071,7 +2812,8 @@
       "down": { "label": "Down", "tip": "Drop straight down." },
       "boost": { "label": "Boost", "tip": "Hold to fly at boost speed." }
     },
-    "resetcontrols": { "label": "Reset Controls", "tip": "Put every NoClip control back to its default." }
+    "resetcontrols": { "label": "Reset Controls", "tip": "Put every NoClip control back to its default." },
+    "keepweapon": { "label": "Keep Weapon Out", "tip": "Keeps your weapon in your hands while you fly." }
   },
   "self": {
     "title": "Self",
@@ -2097,10 +2839,11 @@
     "nofalldamage": { "label": "No Fall Damage", "tip": "Land from any height without a hard landing." },
     "armor": { "label": "Armor", "tip": "Add armor to cut incoming damage. Small amounts go a long way.", "reduction": "Right now you take {percent}% less damage from hits." },
     "cyberware": "Cyberware",
-    "quicksilver": { "label": "Quicksilver Sandevistan", "tip": "Your Sandevistan slows time much further and never runs out." },
+    "quicksilver": { "label": "Quicksilver Sandevistan", "tip": "Sandevistan nearly freezes the world and never runs out." },
     "refillram": { "label": "Refill RAM", "tip": "Keep your cyberdeck RAM topped up." },
     "invisibility": { "label": "Invisibility", "tip": "Stay cloaked with optical camo while this is on." },
-    "lowtrace": { "label": "Low Trace", "tip": "Enemy netrunners take ten times longer to trace you." }
+    "lowtrace": { "label": "Low Trace", "tip": "Enemy netrunners take ten times longer to trace you." },
+    "johnnyarm": { "label": "Johnny's Arm", "tip": "Gives V Johnny's silver left arm. Turn it off before you remove the trainer." }
   },
   "modifiers": {
     "title": "Modifiers",
@@ -2121,7 +2864,7 @@
     "quickhacks": { "label": "Quickhacks", "tip": "Quickhacks have no cooldown." },
     "cyberware": "Cyberware",
     "airthrusters": { "label": "Air Thrusters", "tip": "Hold jump in midair to slow your fall." },
-    "airhover": { "label": "Air Hover", "tip": "Hover in midair after a jump." },
+    "airhover": { "label": "Air Hover", "tip": "Hover in midair after a jump. Turn off Infinite Jumps to use it." },
     "sandevistanduration": { "label": "Sandevistan Duration", "tip": "Multiply how long Sandevistan lasts." },
     "opticalcamoduration": { "label": "Optical Camo Duration", "tip": "Multiply how long optical camo lasts." },
     "kerenzikovduration": { "label": "Kerenzikov Duration", "tip": "Multiply how long Kerenzikov slows time." },
@@ -2138,7 +2881,11 @@
     "sandevistantimescale": { "label": "Sandevistan Time Scale", "tip": "Lower values slow time more during Sandevistan." },
     "healthregen": { "label": "Health Regen", "tip": "Regenerate health in and out of combat, with no delay after taking damage." },
     "healthbuffer": { "label": "Health Buffer", "tip": "A shield over your health that refills itself." },
-    "allresistances": { "label": "All Resistances", "tip": "Cut damage from elements, explosions, melee and damage over time." }
+    "allresistances": { "label": "All Resistances", "tip": "Cut damage from elements, explosions, melee and damage over time." },
+    "breach": "Breach Protocol",
+    "breachtimer": { "label": "Breach Timer", "tip": "More time to breach. The timer waits for your first pick." },
+    "breachbuffer": { "label": "Bigger Buffer", "tip": "Extra buffer slots for your picks." },
+    "breachshort": { "label": "Short Daemons", "tip": "Every daemon needs only 2 codes." }
   },
   "settings": {
     "title": "Settings",
@@ -2201,17 +2948,25 @@
       "height": { "label": "Menu Height", "tip": "Height of the menu." }
     },
     "savefailed": "Couldn't save {file}. Make sure the EasyTrainer folder isn't read-only.",
-    "effects": { "label": "Trainer Effects", "tip": "Everything the trainer is applying right now." }
+    "effects": { "label": "Trainer Effects", "tip": "Everything the trainer is applying right now." },
+    "debug": { "label": "Debug", "tip": "Write reports to the log and fix a car that won't drive." },
+    "welcome": { "label": "How To Use", "tip": "Shows the welcome and the controls again." }
   },
   "theme": {
     "title": "Theme",
-    "theme": { "label": "Theme", "tip": "Pick a color theme. Moving through the list previews it." },
+    "theme": { "label": "Theme", "tip": "Pick a color theme. Scrolling previews it and Left or Right jumps between groups." },
     "opacity": { "label": "Opacity", "tip": "How solid the menu background is." },
     "colors": "Colors",
     "edited": "Edited",
     "groups": {
       "season1": "Edgerunners",
-      "season2": "Edgerunners 2"
+      "season2": "Edgerunners 2",
+      "nightcity": "Night City",
+      "schemes": "Color Schemes",
+      "gems": "Gems And Metals",
+      "nature": "Nature And Moods",
+      "food": "Food And Drink",
+      "plain": "Plain"
     },
     "accent": { "label": "Accent", "tip": "Highlight, toggles and active values." },
     "background": { "label": "Background", "tip": "Menu and panel background." },
@@ -2221,7 +2976,20 @@
     "mutedtext": { "label": "Muted Text", "tip": "Section names, hints and the footer." },
     "border": { "label": "Border", "tip": "Lines, keycaps and swatch outlines." },
     "overlay": { "label": "Overlay", "tip": "Tint of the highlight and empty controls." },
-    "reset": { "label": "Reset Colors", "tip": "Go back to the theme's own colors." }
+    "reset": { "label": "Reset Colors", "tip": "Go back to the theme's own colors." },
+    "effect": { "label": "Menu Effect", "tip": "Makes the menu pulse, flicker or glitch while it's open." },
+    "effects": {
+      "none": { "label": "None", "tip": "No effect." },
+      "pulse": { "label": "Pulse", "tip": "The accent and borders slowly breathe." },
+      "flicker": { "label": "Neon Flicker", "tip": "The accent flickers now and then like a neon sign." },
+      "glitch": { "label": "Glitch", "tip": "Colors swap and the menu jumps for a moment now and then." }
+    },
+    "rgb": "RGB Fade",
+    "rgbaccent": { "label": "RGB Accent", "tip": "The highlight and switches cycle through every color." },
+    "rgbbackground": { "label": "RGB Background", "tip": "The background cycles through every color." },
+    "rgbtext": { "label": "RGB Text", "tip": "The text gets a light rainbow tint." },
+    "rgbborder": { "label": "RGB Borders", "tip": "Borders and dividers cycle through every color." },
+    "rgbcycle": { "label": "RGB Cycle Time", "tip": "How long one trip around the color wheel takes." }
   },
   "themes": {
     "default": { "label": "Default", "tip": "The original EasyTrainer look." },
@@ -2241,7 +3009,109 @@
     "talia": { "label": "Talia", "tip": "Chrome grey with her pink braid." },
     "d": { "label": "D", "tip": "Navy with the red of his scar." },
     "kingsley": { "label": "Kingsley", "tip": "Smoky brown with his blonde gold." },
-    "roman": { "label": "Roman", "tip": "Tape black with his green eyes and blonde hair." }
+    "roman": { "label": "Roman", "tip": "Tape black with his green eyes and blonde hair." },
+    "vanilla": { "label": "Vanilla", "tip": "Red-black with a rose accent." },
+    "netwatch": { "label": "NetWatch", "tip": "Blue-black with an azure accent." },
+    "traumateam": { "label": "Trauma Team", "tip": "Black with a white accent." },
+    "biotechnica": { "label": "Biotechnica", "tip": "Green-black with a green accent." },
+    "zetatech": { "label": "Zetatech", "tip": "Warm black with an orange accent." },
+    "petrochem": { "label": "Petrochem", "tip": "Warm black with an amber accent." },
+    "nightcorp": { "label": "Night Corp", "tip": "Purple-black with a violet accent." },
+    "kiwi": { "label": "Kiwi", "tip": "Red-black with a rose accent." },
+    "dracula": { "label": "Dracula", "tip": "Purple-black with a lavender accent." },
+    "nord": { "label": "Nord", "tip": "Black with an ice blue accent." },
+    "gruvbox": { "label": "Gruvbox", "tip": "Warm black with an orange accent." },
+    "solarized": { "label": "Solarized", "tip": "Blue-black with an azure accent." },
+    "monokai": { "label": "Monokai", "tip": "Red-black with a rose accent." },
+    "tokyonight": { "label": "Tokyo Night", "tip": "Blue-black with a periwinkle accent." },
+    "catppuccin": { "label": "Catppuccin", "tip": "Black with a lavender accent." },
+    "synthwave": { "label": "Synthwave", "tip": "Plum black with an orchid accent." },
+    "onedark": { "label": "One Dark", "tip": "Blue-black with a sky blue accent." },
+    "rosepine": { "label": "Rose Pine", "tip": "Black with a peach accent." },
+    "everforest": { "label": "Everforest", "tip": "Black with a cream accent." },
+    "kanagawa": { "label": "Kanagawa", "tip": "Black with a periwinkle accent." },
+    "nightowl": { "label": "Night Owl", "tip": "Blue-black with a sky blue accent." },
+    "cobalt2": { "label": "Cobalt2", "tip": "Blue-black with an azure accent." },
+    "palenight": { "label": "Palenight", "tip": "Purple-black with a periwinkle accent." },
+    "ayu": { "label": "Ayu", "tip": "Warm black with a coral accent." },
+    "outrun": { "label": "Outrun", "tip": "Plum black with a magenta accent." },
+    "vaporwave": { "label": "Vaporwave", "tip": "Plum black with a pink accent." },
+    "miamivice": { "label": "Miami Vice", "tip": "Teal black with a turquoise accent." },
+    "material": { "label": "Material", "tip": "Teal black with a turquoise accent." },
+    "githubdark": { "label": "GitHub Dark", "tip": "Blue-black with an azure accent." },
+    "oceanicnext": { "label": "Oceanic Next", "tip": "Blue-black with a sky blue accent." },
+    "tomorrownight": { "label": "Tomorrow Night", "tip": "Blue-black with a periwinkle accent." },
+    "shadesofpurple": { "label": "Shades of Purple", "tip": "Purple-black with a violet accent." },
+    "horizon": { "label": "Horizon", "tip": "Red-black with a salmon accent." },
+    "iceberg": { "label": "Iceberg", "tip": "Black with an ice blue accent." },
+    "zenburn": { "label": "Zenburn", "tip": "Black with a cream accent." },
+    "ruby": { "label": "Ruby", "tip": "Red-black with a red accent." },
+    "emerald": { "label": "Emerald", "tip": "Green-black with an emerald accent." },
+    "sapphire": { "label": "Sapphire", "tip": "Blue-black with a blue accent." },
+    "amethyst": { "label": "Amethyst", "tip": "Purple-black with a purple accent." },
+    "gold": { "label": "Gold", "tip": "Warm black with a gold accent." },
+    "silver": { "label": "Silver", "tip": "Black with a white accent." },
+    "copper": { "label": "Copper", "tip": "Red-black with a coral accent." },
+    "rosegold": { "label": "Rose Gold", "tip": "Red-black with a peach accent." },
+    "jade": { "label": "Jade", "tip": "Green-black with a mint accent." },
+    "turquoise": { "label": "Turquoise", "tip": "Teal black with a turquoise accent." },
+    "pearl": { "label": "Pearl", "tip": "Black with a cream accent." },
+    "onyx": { "label": "Onyx", "tip": "Black with a silver accent." },
+    "topaz": { "label": "Topaz", "tip": "Warm black with an orange accent." },
+    "garnet": { "label": "Garnet", "tip": "Red-black with a rose accent." },
+    "opal": { "label": "Opal", "tip": "Black with an ice blue accent." },
+    "obsidian": { "label": "Obsidian", "tip": "Black with a grey accent." },
+    "sunset": { "label": "Sunset", "tip": "Warm black with an orange accent." },
+    "ocean": { "label": "Ocean", "tip": "Teal black with a turquoise accent." },
+    "forest": { "label": "Forest", "tip": "Green-black with a green accent." },
+    "lava": { "label": "Lava", "tip": "Red-black with a red accent." },
+    "arctic": { "label": "Arctic", "tip": "Black with an ice blue accent." },
+    "sakura": { "label": "Sakura", "tip": "Black with a pink accent." },
+    "toxic": { "label": "Toxic", "tip": "Green-black with a green accent." },
+    "royal": { "label": "Royal", "tip": "Purple-black with a violet accent." },
+    "bloodmoon": { "label": "Blood Moon", "tip": "Red-black with a red accent." },
+    "midnight": { "label": "Midnight", "tip": "Blue-black with a violet accent." },
+    "halloween": { "label": "Halloween", "tip": "Warm black with an orange accent." },
+    "holiday": { "label": "Holiday", "tip": "Red-black with a red accent." },
+    "mint": { "label": "Mint", "tip": "Green-black with a mint accent." },
+    "peach": { "label": "Peach", "tip": "Red-black with a peach accent." },
+    "lavender": { "label": "Lavender", "tip": "Black with a lavender accent." },
+    "neongreen": { "label": "Neon Green", "tip": "Green-black with a neon green accent." },
+    "cherry": { "label": "Cherry", "tip": "Red-black with a rose accent." },
+    "deepsea": { "label": "Deep Sea", "tip": "Blue-black with an azure accent." },
+    "electric": { "label": "Electric", "tip": "Olive black with a yellow accent." },
+    "hacker": { "label": "Hacker", "tip": "Green-black with a neon green accent." },
+    "autumn": { "label": "Autumn", "tip": "Warm black with a coral accent." },
+    "spring": { "label": "Spring", "tip": "Green-black with a mint accent." },
+    "summer": { "label": "Summer", "tip": "Teal black with a sky blue accent." },
+    "winter": { "label": "Winter", "tip": "Black with an ice blue accent." },
+    "aurora": { "label": "Aurora", "tip": "Green-black with an emerald accent." },
+    "storm": { "label": "Storm", "tip": "Black with an ice blue accent." },
+    "rain": { "label": "Rain", "tip": "Black with an ice blue accent." },
+    "desert": { "label": "Desert", "tip": "Warm black with a sand accent." },
+    "canyon": { "label": "Canyon", "tip": "Red-black with a coral accent." },
+    "jungle": { "label": "Jungle", "tip": "Green-black with a green accent." },
+    "tropical": { "label": "Tropical", "tip": "Teal black with a turquoise accent." },
+    "coralreef": { "label": "Coral Reef", "tip": "Red-black with a coral accent." },
+    "moonlight": { "label": "Moonlight", "tip": "Black with an ice blue accent." },
+    "dawn": { "label": "Dawn", "tip": "Warm black with a peach accent." },
+    "twilight": { "label": "Twilight", "tip": "Purple-black with a periwinkle accent." },
+    "starlight": { "label": "Starlight", "tip": "Black with an ice blue accent." },
+    "coffee": { "label": "Coffee", "tip": "Warm black with a peach accent." },
+    "matcha": { "label": "Matcha", "tip": "Green-black with a lime accent." },
+    "chocolate": { "label": "Chocolate", "tip": "Red-black with a coral accent." },
+    "wine": { "label": "Wine", "tip": "Red-black with a rose accent." },
+    "lemon": { "label": "Lemon", "tip": "Olive black with a yellow accent." },
+    "berry": { "label": "Berry", "tip": "Plum black with a hot pink accent." },
+    "grape": { "label": "Grape", "tip": "Purple-black with an orchid accent." },
+    "honey": { "label": "Honey", "tip": "Warm black with a gold accent." },
+    "bubblegum": { "label": "Bubblegum", "tip": "Plum black with a pink accent." },
+    "cottoncandy": { "label": "Cotton Candy", "tip": "Black with a pink accent." },
+    "whiteout": { "label": "White Out", "tip": "Black with a white accent." },
+    "blackout": { "label": "Black Out", "tip": "Black with a grey accent." },
+    "amber": { "label": "Amber", "tip": "Warm black with an orange accent." },
+    "matrix": { "label": "Matrix", "tip": "Green-black with a neon green accent." },
+    "ice": { "label": "Ice", "tip": "Blue-black with a sky blue accent." }
   },
   "layout": {
     "title": "Layout",
@@ -2269,7 +3139,17 @@
       "chevron": { "label": "Chevron", "tip": "The value with arrows and an underline." },
       "ring": { "label": "Ring", "tip": "A ring that fills as the value goes up." },
       "track": { "label": "Track", "tip": "A thin bar along the bottom of the row." }
-    }
+    },
+    "buttonicons": { "label": "Button Icons", "tip": "Which controller's buttons the menu shows." },
+    "icons": {
+      "auto": { "label": "Auto", "tip": "Follows the controller you're using." },
+      "xbox": { "label": "Xbox", "tip": "Always shows Xbox buttons." },
+      "playstation": { "label": "PlayStation", "tip": "Always shows PlayStation buttons." },
+      "switch": { "label": "Switch", "tip": "Always shows Switch buttons." }
+    },
+    "motion": "Motion",
+    "animations": { "label": "Animations", "tip": "Smooth highlight, page slides, switches, sliders and fades." },
+    "typewriter": { "label": "Typewriter Text", "tip": "Breadcrumbs, tips and notifications type themselves out." }
   },
   "navigation": {
     "title": "Navigation",
@@ -2418,5 +3298,1050 @@
     "keyboard": "Keyboard & Mouse",
     "controller": "Controller",
     "both": "Keyboard, Mouse & Controller"
+  },
+  "misc": {
+    "esp": {
+      "label": "ESP",
+      "tip": "See people, loot and vehicles through walls.",
+      "title": "ESP",
+      "people": {
+        "label": "Show People",
+        "tip": "How far away to look for people.",
+        "title": "ESP People",
+        "who": { "label": "Who", "tip": "Which people get a label." },
+        "whos": { "fighting": "Fighting You", "enemies": "All Enemies", "everyone": "Everyone" },
+        "most": { "label": "Most At Once", "tip": "The closest ones are shown first." },
+        "outline": { "label": "Outline", "tip": "Shows people, cameras and drones through walls." },
+        "frame": { "label": "Body Frame", "tip": "Draws a frame around the body." },
+        "frames": { "off": "Off", "corners": "Corners", "box": "Full Box" },
+        "line": { "label": "Line To Them", "tip": "Draws a line from the bottom of the screen." },
+        "edge": { "label": "Edge Markers", "tip": "Points to people fighting you who are off screen." },
+        "section": "Label",
+        "labels": { "label": "Labels", "tip": "Shows a label above each person." },
+        "name": { "label": "Name", "tip": "Shows their name." },
+        "level": { "label": "Level And Threat", "tip": "Shows their level and how tough they are." },
+        "health": { "label": "Health", "tip": "Shows a health bar." },
+        "weapon": { "label": "Weapon", "tip": "Shows the gun in their hands." },
+        "state": { "label": "State", "tip": "Alerted, fighting, hacked or reloading." }
+      },
+      "peopleoptions": { "label": "People Options", "tip": "Who you see and what their labels say." },
+      "devices": { "label": "Show Cameras And Drones", "tip": "Cameras, turrets, mines and drones." },
+      "items": {
+        "label": "Show Items",
+        "tip": "Loot on the ground, in containers and on bodies.",
+        "title": "ESP Items",
+        "rarity": { "label": "Lowest Rarity", "tip": "Hides loot below this. Quest items always show." },
+        "rarities": { "any": "Any", "uncommon": "Uncommon", "rare": "Rare", "epic": "Epic", "legendary": "Legendary" },
+        "iconic": { "label": "Iconic Only", "tip": "Only shows iconic loot." },
+        "hidescanned": { "label": "Hide Scanned Junk", "tip": "Hides common loot you've already scanned." },
+        "most": { "label": "Most At Once", "tip": "The closest loot is shown first." },
+        "outline": { "label": "Outline", "tip": "Shows loot, vehicles and quest targets through walls." },
+        "labels": { "label": "Labels", "tip": "Shows a label above loot, vehicles and quest targets." },
+        "type": { "label": "Type And Damage", "tip": "Shows the item type and weapon damage." },
+        "kinds": "Kinds",
+        "weapons": { "label": "Weapons And Mods", "tip": "Guns, blades and weapon mods." },
+        "wear": { "label": "Clothes And Cyberware", "tip": "Quickhacks are here too." },
+        "use": { "label": "Consumables And Grenades", "tip": "Food, drinks, healing items and grenades." },
+        "junk": { "label": "Money And Junk", "tip": "Jewellery is here too." },
+        "craft": { "label": "Crafting", "tip": "Crafting parts and specs." },
+        "shards": { "label": "Shards And Quest Items", "tip": "Skill books and keycards are here too." }
+      },
+      "itemoptions": { "label": "Item Options", "tip": "Pick the loot you care about." },
+      "props": {
+        "label": "Show World Props",
+        "tip": "Doors, computers, explosives, vending machines and more.",
+        "title": "ESP Props",
+        "most": { "label": "Most At Once", "tip": "The closest ones are shown first." },
+        "outline": { "label": "Outline", "tip": "Shows world props through walls." },
+        "labels": { "label": "Labels", "tip": "Shows a label above each prop." },
+        "state": { "label": "State", "tip": "Locked, open, hacked, off or explosive." },
+        "kinds": "Kinds",
+        "doors": { "label": "Doors And Gates", "tip": "Shows doors and gates." },
+        "screens": { "label": "Computers And Switches", "tip": "Fuse boxes and generators are here too." },
+        "access": { "label": "Access Points", "tip": "Shows access points." },
+        "boom": { "label": "Explosives", "tip": "Anything that blows up." },
+        "noise": { "label": "Distractions", "tip": "TVs, radios, speakers, fans and more." },
+        "vending": { "label": "Vending And Drop Points", "tip": "Arcade machines are here too." },
+        "travel": { "label": "Fast Travel And Elevators", "tip": "Ladders are here too." },
+        "stash": { "label": "Stashes And Hiding Spots", "tip": "Also wardrobes and places to hide a body." },
+        "boxes": { "label": "Containers", "tip": "Only used while Show Items is off." },
+        "clues": { "label": "Things To Scan", "tip": "Clues you haven't scanned yet." },
+        "rest": { "label": "Everything Else", "tip": "Lights, billboards, alarms and movable objects." },
+        "notes": {
+          "open": "Open",
+          "sealed": "Sealed",
+          "nopower": "No Power",
+          "closed": "Closed",
+          "locked": "Locked",
+          "lockedmoney": "Locked, Costs Money",
+          "lockedskill": "Locked, Needs A Skill",
+          "lockedcode": "Locked, Needs A Code",
+          "lockedkeycard": "Locked, Needs A Keycard",
+          "explosive": "Explosive",
+          "hacked": "Hacked",
+          "distracting": "Distracting",
+          "soldout": "Sold Out",
+          "needsskill": "Needs A Skill",
+          "off": "Off",
+          "stealing": "Stealing"
+        }
+      },
+      "propoptions": { "label": "Prop Options", "tip": "Pick the props you care about." },
+      "cars": { "label": "Show Vehicles", "tip": "Cars and bikes near you." },
+      "quests": { "label": "Show Quest Targets", "tip": "Anything marked for a quest." },
+      "look": {
+        "label": "Label Look",
+        "tip": "Text size, background and when labels hide.",
+        "title": "ESP Labels",
+        "size": { "label": "Text Size", "tip": "How big the label text is." },
+        "background": { "label": "Background", "tip": "Puts a dark box behind each label." },
+        "theme": { "label": "Menu Theme Colours", "tip": "Enemies and friends take the menu's colours." },
+        "distance": { "label": "Show Distance", "tip": "Shows how far away each one is." },
+        "fade": { "label": "Fade With Distance", "tip": "Labels further away are dimmer." },
+        "hide": { "label": "Hide Labels", "tip": "Hides every label while you do this." },
+        "hides": { "never": "Never", "scanning": "While Scanning", "aiming": "While Aiming", "both": "Scanning Or Aiming" }
+      },
+      "showing": {
+        "label": "Showing Now",
+        "tip": "What the ESP has on screen right now.",
+        "nothing": "Nothing",
+        "people": "{count} people",
+        "devices": "{count} devices",
+        "items": "{count} items",
+        "props": "{count} props",
+        "other": "{count} other"
+      },
+      "reset": { "label": "Reset ESP", "tip": "Puts every ESP option back to normal.", "title": "Reset", "done": "ESP is back to normal." },
+      "units": { "metres": "{count} m", "km": "{count} km" },
+      "loot": { "plus": "+ {name}", "plusmore": "+ {name} and {count} more", "dps": "{count} DPS" },
+      "threat": {
+        "level": "Lv {count}",
+        "weak": "Weak",
+        "tough": "Tough",
+        "officer": "Officer",
+        "elite": "Elite",
+        "boss": "Boss",
+        "maxtac": "MaxTac"
+      },
+      "states": {
+        "hacked": "Hacked",
+        "reloading": "Reloading",
+        "fightingyou": "Fighting You",
+        "fighting": "Fighting",
+        "alerted": "Alerted",
+        "scared": "Scared"
+      },
+      "words": {
+        "item": "Item",
+        "camera": "Camera",
+        "turret": "Turret",
+        "mine": "Mine",
+        "vehicle": "Vehicle",
+        "yours": "Yours",
+        "questtarget": "Quest Target",
+        "door": "Door",
+        "computer": "Computer",
+        "accesspoint": "Access Point",
+        "explosive": "Explosive",
+        "distraction": "Distraction",
+        "vending": "Vending Machine",
+        "fasttravel": "Fast Travel",
+        "stash": "Stash",
+        "container": "Container",
+        "clue": "Clue",
+        "object": "Object",
+        "ladder": "Ladder",
+        "elevator": "Elevator",
+        "timetable": "Metro Timetable",
+        "arcade": "Arcade Machine",
+        "droppoint": "Drop Point",
+        "wardrobe": "Wardrobe",
+        "bodyspot": "Body Hiding Spot",
+        "locker": "Locker",
+        "fusebox": "Fuse Box",
+        "switch": "Switch",
+        "window": "Window",
+        "chair": "Netrunner Chair",
+        "tv": "TV",
+        "radio": "Radio",
+        "jukebox": "Jukebox",
+        "speaker": "Speaker",
+        "intercom": "Intercom",
+        "movable": "Movable Object",
+        "alarm": "Alarm",
+        "gate": "Scanner Gate",
+        "billboard": "Billboard",
+        "toilet": "Toilet"
+      }
+    },
+    "hud": {
+      "label": "HUD",
+      "tip": "Recolour the HUD and menus, and move, resize or hide HUD pieces.",
+      "theme": { "label": "Theme", "tip": "Recolours the HUD and every menu. Left / Right jumps between groups." },
+      "themes": {
+        "none": "Game Decides",
+        "johnny": "Johnny",
+        "possessed": "Possessed",
+        "kurt": "Kurt Hansen",
+        "imprint": "Imprint",
+        "yaibaproxy": "Yaiba Proxy",
+        "alternativecolor": "Alternative Colours",
+        "slot1": "Custom 1",
+        "slot2": "Custom 2",
+        "slot3": "Custom 3",
+        "easyhud2": "Night City",
+        "easyhud3": "Arasaka",
+        "easyhud4": "Militech",
+        "easyhud5": "Kang Tao",
+        "easyhud6": "Afterlife",
+        "easyhud7": "Netrunner",
+        "easyhud8": "Badlands",
+        "easyhud9": "Corpo",
+        "easyhud43": "NetWatch",
+        "easyhud44": "Trauma Team",
+        "easyhud45": "Biotechnica",
+        "easyhud46": "Zetatech",
+        "easyhud47": "Petrochem",
+        "easyhud48": "Night Corp",
+        "easyhud10": "David",
+        "easyhud11": "Lucy",
+        "easyhud12": "Rebecca",
+        "easyhud13": "Kiwi",
+        "easyhud14": "Roman",
+        "easyhud15": "Talia",
+        "easyhud16": "D",
+        "easyhud17": "Kingsley",
+        "easyhud18": "Dracula",
+        "easyhud19": "Nord",
+        "easyhud20": "Gruvbox",
+        "easyhud21": "Solarized",
+        "easyhud22": "Monokai",
+        "easyhud23": "Tokyo Night",
+        "easyhud24": "Catppuccin",
+        "easyhud25": "Synthwave",
+        "easyhud62": "One Dark",
+        "easyhud63": "Rose Pine",
+        "easyhud64": "Everforest",
+        "easyhud65": "Kanagawa",
+        "easyhud66": "Night Owl",
+        "easyhud67": "Cobalt2",
+        "easyhud68": "Palenight",
+        "easyhud69": "Ayu",
+        "easyhud70": "Outrun",
+        "easyhud71": "Vaporwave",
+        "easyhud72": "Miami Vice",
+        "easyhud135": "Material",
+        "easyhud136": "GitHub Dark",
+        "easyhud137": "Oceanic Next",
+        "easyhud138": "Tomorrow Night",
+        "easyhud139": "Shades of Purple",
+        "easyhud140": "Horizon",
+        "easyhud141": "Iceberg",
+        "easyhud142": "Zenburn",
+        "easyhud73": "Ruby",
+        "easyhud74": "Emerald",
+        "easyhud75": "Sapphire",
+        "easyhud76": "Amethyst",
+        "easyhud77": "Gold",
+        "easyhud78": "Silver",
+        "easyhud79": "Copper",
+        "easyhud80": "Rose Gold",
+        "easyhud127": "Jade",
+        "easyhud128": "Turquoise",
+        "easyhud129": "Pearl",
+        "easyhud130": "Onyx",
+        "easyhud131": "Topaz",
+        "easyhud132": "Garnet",
+        "easyhud133": "Opal",
+        "easyhud134": "Obsidian",
+        "easyhud81": "Sunset",
+        "easyhud82": "Ocean",
+        "easyhud83": "Forest",
+        "easyhud84": "Lava",
+        "easyhud85": "Arctic",
+        "easyhud86": "Sakura",
+        "easyhud87": "Toxic",
+        "easyhud88": "Royal",
+        "easyhud89": "Blood Moon",
+        "easyhud90": "Midnight",
+        "easyhud91": "Halloween",
+        "easyhud92": "Holiday",
+        "easyhud93": "Mint",
+        "easyhud94": "Peach",
+        "easyhud95": "Lavender",
+        "easyhud96": "Neon Green",
+        "easyhud97": "Cherry",
+        "easyhud98": "Deep Sea",
+        "easyhud99": "Electric",
+        "easyhud100": "Hacker",
+        "easyhud101": "Autumn",
+        "easyhud102": "Spring",
+        "easyhud103": "Summer",
+        "easyhud104": "Winter",
+        "easyhud105": "Aurora",
+        "easyhud106": "Storm",
+        "easyhud107": "Rain",
+        "easyhud108": "Desert",
+        "easyhud109": "Canyon",
+        "easyhud110": "Jungle",
+        "easyhud111": "Tropical",
+        "easyhud112": "Coral Reef",
+        "easyhud113": "Moonlight",
+        "easyhud114": "Dawn",
+        "easyhud115": "Twilight",
+        "easyhud116": "Starlight",
+        "easyhud117": "Coffee",
+        "easyhud118": "Matcha",
+        "easyhud119": "Chocolate",
+        "easyhud120": "Wine",
+        "easyhud121": "Lemon",
+        "easyhud122": "Berry",
+        "easyhud123": "Grape",
+        "easyhud124": "Honey",
+        "easyhud125": "Bubblegum",
+        "easyhud126": "Cotton Candy",
+        "easyhud26": "White Out",
+        "easyhud27": "Monochrome",
+        "easyhud28": "Black Out",
+        "easyhud29": "Amber",
+        "easyhud30": "Matrix",
+        "easyhud31": "Ice"
+      },
+      "themegroups": {
+        "game": "Game",
+        "custom": "Custom",
+        "nightcity": "Night City",
+        "edgerunners": "Edgerunners",
+        "schemes": "Colour Schemes",
+        "gems": "Gems and Metals",
+        "nature": "Nature and Moods",
+        "food": "Food and Drink",
+        "plain": "Plain"
+      },
+      "archive": {
+        "label": "HUD Themes File",
+        "tip": "Install EasyHudThemes.archive to get the Easy themes, custom slots, menu backgrounds and RGB Fade.",
+        "missing": "Not Installed"
+      },
+      "slots": {
+        "label": "Custom Slots",
+        "tip": "Three themes you make yourself with colour sliders.",
+        "slot": { "tip": "Picking a colour here switches the HUD to this slot." },
+        "use": { "tip": "Switches the HUD and menus to this slot." },
+        "inuse": "In use",
+        "main": { "label": "Main Colour", "tip": "Most of the HUD and menus." },
+        "second": { "label": "Second Colour", "tip": "Lists, values, minimap roads and highlights." },
+        "accent": { "label": "Accent Colour", "tip": "Money, hovered rows and small details." },
+        "mixcolor": { "label": "Mix Colour", "tip": "Any colour, mixed into the HUD. Menus keep the colours above." },
+        "mixamount": { "label": "Mix Amount", "tip": "How much of Mix Colour goes in. 0% is off." },
+        "colours": {
+          "red": "Red",
+          "orange": "Orange",
+          "amber": "Amber",
+          "gold": "Gold",
+          "yellow": "Yellow",
+          "lime": "Lime",
+          "green": "Green",
+          "emerald": "Emerald",
+          "teal": "Teal",
+          "cyan": "Cyan",
+          "sky": "Sky",
+          "blue": "Blue",
+          "indigo": "Indigo",
+          "purple": "Purple",
+          "violet": "Violet",
+          "magenta": "Magenta",
+          "pink": "Pink",
+          "rose": "Rose",
+          "white": "White",
+          "grey": "Grey"
+        },
+        "accents": { "gold": "Gold", "red": "Red", "green": "Green", "white": "White", "likemain": "Like Main", "likesecond": "Like Second" },
+        "slot1": {
+          "label": "Custom 1",
+          "use": { "label": "Use Custom 1" }
+        },
+        "slot2": {
+          "label": "Custom 2",
+          "use": { "label": "Use Custom 2" }
+        },
+        "slot3": {
+          "label": "Custom 3",
+          "use": { "label": "Use Custom 3" }
+        }
+      },
+      "menubg": {
+        "label": "Menu Backgrounds",
+        "tip": "What's behind the game's menus.",
+        "tint": "Theme Tint",
+        "game": "Game",
+        "black": "Black",
+        "settheme": "Set by theme",
+        "picktheme": "Pick a theme"
+      },
+      "breaks": { "move": "Move and Resize", "effects": "Effects", "reset": "Reset", "mix": "HUD Mix" },
+      "groups": {
+        "bars": { "label": "Bars", "tip": "Health, stamina, oxygen, boss health and cyberware cooldowns." },
+        "map": { "label": "Map and Quests", "tip": "Minimap, wanted level, quest tracker, vehicle summon and courier timer." },
+        "gear": { "label": "Gear", "tip": "Ammo, crouch indicator, hotkeys, speedometer, phone icon, calls and messages." },
+        "messages": { "label": "Messages", "tip": "Input hints, warnings, progress bar, activity log and alerts." },
+        "changed": "{count} changed"
+      },
+      "pieces": {
+        "health": {
+          "label": "Health Bar",
+          "hide": { "label": "Hide Health Bar" }
+        },
+        "stamina": {
+          "label": "Stamina Bar",
+          "hide": { "label": "Hide Stamina Bar" }
+        },
+        "oxygen": {
+          "label": "Oxygen Bar",
+          "hide": { "label": "Hide Oxygen Bar" }
+        },
+        "boss": {
+          "label": "Boss Health Bar",
+          "hide": { "label": "Hide Boss Health Bar" }
+        },
+        "cooldown": {
+          "label": "Cyberware Cooldowns",
+          "hide": { "label": "Hide Cyberware Cooldowns" }
+        },
+        "minimap": {
+          "label": "Minimap",
+          "hide": { "label": "Hide Minimap" }
+        },
+        "wanted": {
+          "label": "Wanted Level",
+          "hide": { "label": "Hide Wanted Level" }
+        },
+        "quest": {
+          "label": "Quest Tracker",
+          "hide": { "label": "Hide Quest Tracker" }
+        },
+        "summon": {
+          "label": "Vehicle Summon",
+          "hide": { "label": "Hide Vehicle Summon" }
+        },
+        "courier": {
+          "label": "Courier Timer",
+          "hide": { "label": "Hide Courier Timer" }
+        },
+        "ammo": {
+          "label": "Ammo and Weapon",
+          "hide": { "label": "Hide Ammo and Weapon" }
+        },
+        "crouch": {
+          "label": "Crouch Indicator",
+          "hide": { "label": "Hide Crouch Indicator" }
+        },
+        "hotkeys": {
+          "label": "Hotkeys On Foot",
+          "hide": { "label": "Hide Hotkeys On Foot" }
+        },
+        "consumables": {
+          "label": "Vehicle Hotkeys",
+          "hide": { "label": "Hide Vehicle Hotkeys" }
+        },
+        "speedometer": {
+          "label": "Car Speedometer",
+          "hide": { "label": "Hide Car Speedometer" }
+        },
+        "phoneicon": {
+          "label": "Phone Icon",
+          "hide": { "label": "Hide Phone Icon" }
+        },
+        "phone": {
+          "label": "Phone Calls",
+          "hide": { "label": "Hide Phone Calls" }
+        },
+        "phonemsg": {
+          "label": "Phone Messages",
+          "hide": { "label": "Hide Phone Messages" }
+        },
+        "inputhints": {
+          "label": "Input Hints",
+          "hide": { "label": "Hide Input Hints" }
+        },
+        "warning": {
+          "label": "Warning Message",
+          "hide": { "label": "Hide Warning Message" }
+        },
+        "militech": {
+          "label": "Militech Warning",
+          "hide": { "label": "Hide Militech Warning" }
+        },
+        "progress": {
+          "label": "Progress Bar",
+          "hide": { "label": "Hide Progress Bar" }
+        },
+        "activity": {
+          "label": "Activity Log",
+          "hide": { "label": "Hide Activity Log" }
+        },
+        "zone": {
+          "label": "Zone Alert",
+          "hide": { "label": "Hide Zone Alert" }
+        },
+        "scan": {
+          "label": "Vehicle Scan",
+          "hide": { "label": "Hide Vehicle Scan" }
+        }
+      },
+      "piece": {
+        "tip": "Move, resize, fade or hide it.",
+        "hide": { "tip": "Hides this piece of the HUD." },
+        "x": { "label": "Left / Right" },
+        "y": { "label": "Up / Down" },
+        "size": { "label": "Size" },
+        "opacity": { "label": "Opacity", "tip": "Lower is more see-through." },
+        "reset": { "label": "Reset", "tip": "Puts it back where the game has it." },
+        "hidden": "Hidden",
+        "changed": "Changed"
+      },
+      "show": { "label": "Show What I'm Editing", "tip": "Draws a frame around the piece you're on." },
+      "rgb": {
+        "label": "RGB Fade",
+        "tip": "Fades the HUD through every colour.",
+        "off": "Off",
+        "together": "HUD Together",
+        "wave": "HUD Wave",
+        "menus": "HUD And Menus"
+      },
+      "rgbcycle": { "label": "RGB Cycle Time", "tip": "How long one trip through all the colours takes.", "off": "Fade is off" },
+      "fx": {
+        "label": "HUD Effect",
+        "tip": "Makes the HUD pulse, flicker or glitch.",
+        "none": "None",
+        "pulse": "Pulse",
+        "flicker": "Neon Flicker",
+        "glitch": "Glitch"
+      },
+      "resetall": { "label": "Reset Whole HUD", "tip": "Puts the whole HUD back to normal. Your custom slots stay." },
+      "mark": {
+        "usual": "Where the game puts it",
+        "values": "X {x}   Y {y}   Size {size}%   Opacity {opacity}%",
+        "hidden": "Hidden",
+        "offscreen": "Not on screen right now"
+      }
+    },
+    "overlays": {
+      "label": "Overlays",
+      "tip": "Put live info on the screen: FPS, speed, ammo, your quest and more.",
+      "breaks": { "shows": "What It Shows", "where": "Where It Sits", "look": "Look", "when": "When It Shows", "reset": "Reset" },
+      "rows": {
+        "ready": { "label": "Ready Made", "tip": "Fill the box with one press." },
+        "place": { "label": "Position", "tip": "Pick a spot, or drag the box with the cursor to put it anywhere." },
+        "x": { "label": "Left / Right", "tip": "Where it sits across the screen, for Custom." },
+        "y": { "label": "Up / Down", "tip": "Where it sits down the screen, for Custom." },
+        "customonly": "Custom only",
+        "flow": { "label": "Lines", "tip": "Stacked puts each line under the last, Side By Side puts them in a row." },
+        "size": { "label": "Text Size", "tip": "How big the text is." },
+        "colour": { "label": "Text Colour", "tip": "Menu Theme follows the menu's colours." },
+        "back": { "label": "Background", "tip": "0% is just the text." },
+        "names": { "label": "Show Names", "tip": "Off shows only the values." },
+        "bar": { "label": "Accent Line", "tip": "A coloured line down the side of the box." },
+        "when": { "label": "Show It", "tip": "Only shows the box at these times." },
+        "hideinmenu": { "label": "Hide With The Menu Open", "tip": "Hides it while the trainer menu is open." }
+      },
+      "places": {
+        "topleft": "Top Left",
+        "topcenter": "Top Center",
+        "topright": "Top Right",
+        "middleleft": "Middle Left",
+        "center": "Center",
+        "middleright": "Middle Right",
+        "bottomleft": "Bottom Left",
+        "bottomcenter": "Bottom Center",
+        "bottomright": "Bottom Right",
+        "custom": "Custom"
+      },
+      "flows": { "stacked": "Stacked", "sidebyside": "Side By Side" },
+      "whens": {
+        "always": "Always",
+        "onfoot": "On Foot",
+        "invehicle": "In A Vehicle",
+        "incombat": "In Combat",
+        "weaponout": "With A Weapon Out"
+      },
+      "styles": { "strips": "Strips", "onebox": "One Box", "justtext": "Just Text" },
+      "orders": { "longest": "Longest First", "atoz": "A To Z", "newest": "Newest First", "menuorder": "Menu Order" },
+      "colours": {
+        "theme": "Menu Theme",
+        "fade": "Fade",
+        "rainbow": "Rainbow",
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "gold": "Gold",
+        "yellow": "Yellow",
+        "lime": "Lime",
+        "green": "Green",
+        "emerald": "Emerald",
+        "teal": "Teal",
+        "cyan": "Cyan",
+        "sky": "Sky",
+        "blue": "Blue",
+        "indigo": "Indigo",
+        "purple": "Purple",
+        "violet": "Violet",
+        "magenta": "Magenta",
+        "pink": "Pink",
+        "rose": "Rose",
+        "white": "White",
+        "grey": "Grey"
+      },
+      "groups": {
+        "you": { "label": "You", "tip": "Health, stamina, RAM, carry weight and eddies." },
+        "progress": { "label": "Progress", "tip": "Levels, skills, points and what you own." },
+        "build": { "label": "Build", "tip": "Crits, resistances, speed and cyberware capacity." },
+        "gadgets": { "label": "Gadgets", "tip": "Healing items, grenades, Operating System and active effects." },
+        "fighting": { "label": "Fighting", "tip": "Enemies, damage, takedowns and wanted level." },
+        "weapon": { "label": "Weapon", "tip": "Ammo, damage, fire rate and range." },
+        "moving": { "label": "Moving", "tip": "Speed, movement and height." },
+        "position": { "label": "Position", "tip": "Coordinates, compass and camera." },
+        "vehicle": { "label": "Vehicle", "tip": "Gear, health, 0 to 60 and jumps." },
+        "world": { "label": "World", "tip": "Area, gangs, time, rain and music." },
+        "target": { "label": "Target", "tip": "Who you're looking at." },
+        "mission": { "label": "Mission", "tip": "Quest, objective, distances and timer." },
+        "game": { "label": "Game", "tip": "FPS, play time and active options." }
+      },
+      "ready": {
+        "fps": { "label": "Performance", "tip": "FPS, frame time and lowest FPS." },
+        "drive": { "label": "Driving", "tip": "Speed, gear, RPM, top speed and vehicle health." },
+        "fight": { "label": "Fighting", "tip": "Health, RAM, ammo, enemies and takedowns." },
+        "roam": { "label": "Exploring", "tip": "Area, time, compass, height and waypoint." },
+        "quest": { "label": "Missions", "tip": "Quest, objective and distance." },
+        "grind": { "label": "Progress", "tip": "Level, next level, points and eddies." },
+        "coords": { "label": "Coordinates", "tip": "X, Y, Z, angle, pitch and field of view." },
+        "crit": { "label": "Crit Build", "tip": "Crit and headshot stats, your hits and damage per second." },
+        "net": { "label": "Netrunner", "tip": "RAM, regen, cyberdeck, quickhack damage and crits." },
+        "tank": { "label": "Tank Build", "tip": "Health, regen, armor, mitigation and healing items." },
+        "stunt": { "label": "Car Stunts", "tip": "Speed, 0 to 60, air time, jumps and flips." },
+        "chase": { "label": "Police Chase", "tip": "Stars, when they drop, police, speed and tires." },
+        "own": { "label": "Collector", "tip": "Jobs done, vehicles, apartments, fast travel and tarot." },
+        "stream": { "label": "Streamer", "tip": "Area, time, quest, music, level and play time." },
+        "none": { "label": "Empty The Box", "tip": "Takes every line out of this box." }
+      },
+      "lines": {
+        "health": { "label": "Health", "short": "Health" },
+        "healthpct": { "label": "Health Percent", "short": "Health %" },
+        "healthregen": { "label": "Health Regen", "short": "Health Regen" },
+        "stamina": { "label": "Stamina", "short": "Stamina" },
+        "ram": { "label": "RAM", "short": "RAM" },
+        "ramregen": { "label": "RAM Regen", "short": "RAM Regen" },
+        "oxygen": { "label": "Oxygen", "short": "Oxygen" },
+        "armor": { "label": "Armor", "short": "Armor" },
+        "carry": { "label": "Carry Weight", "short": "Weight" },
+        "carryleft": { "label": "Carry Space Left", "short": "Space Left" },
+        "money": { "label": "Eddies", "short": "Eddies" },
+        "earned": { "label": "Eddies Earned", "short": "Earned", "tip": "Since you loaded this save." },
+        "level": { "label": "Level", "short": "Level", "tip": "With your Street Cred." },
+        "xp": { "label": "XP To Next Level", "short": "Next Level" },
+        "cred": { "label": "XP To Next Street Cred", "short": "Next Cred" },
+        "points": { "label": "Points To Spend", "short": "Points", "tip": "Perk, attribute and Relic points." },
+        "spent": { "label": "Perk Points Spent", "short": "Spent" },
+        "attributes": { "label": "Attributes", "short": "Attributes" },
+        "skills": { "label": "All Skill Levels", "short": "Skills" },
+        "headhunter": { "label": "Headhunter Skill", "short": "Headhunter", "tip": "Your level and the XP to the next one." },
+        "netrunner": { "label": "Netrunner Skill", "short": "Netrunner" },
+        "shinobi": { "label": "Shinobi Skill", "short": "Shinobi" },
+        "solo": { "label": "Solo Skill", "short": "Solo" },
+        "engineer": { "label": "Engineer Skill", "short": "Engineer" },
+        "cars": { "label": "Vehicles Owned", "short": "Vehicles" },
+        "homes": { "label": "Apartments Bought", "short": "Apartments", "tip": "Out of the four you can buy in Night City." },
+        "travelpoints": { "label": "Fast Travel Points Found", "short": "Fast Travel", "tip": "Dogtown's aren't counted." },
+        "tarot": { "label": "Tarot Cards Found", "short": "Tarot" },
+        "gigs": { "label": "Gigs Done", "short": "Gigs" },
+        "sidejobs": { "label": "Side Jobs Done", "short": "Side Jobs" },
+        "psychos": { "label": "Cyberpsychos Done", "short": "Cyberpsychos" },
+        "critchance": { "label": "Crit Chance", "short": "Crit Chance", "tip": "With the weapon you're holding." },
+        "critdamage": { "label": "Crit Damage", "short": "Crit Damage", "tip": "With the weapon you're holding." },
+        "headshot": { "label": "Headshot Damage", "short": "Headshot", "tip": "With the weapon you're holding." },
+        "quickcrit": { "label": "Quickhack Crit Chance", "short": "Hack Crit" },
+        "quickdamage": { "label": "Quickhack Damage", "short": "Hack Damage" },
+        "mitchance": { "label": "Mitigation Chance", "short": "Mitigation" },
+        "mitstrength": { "label": "Mitigation Strength", "short": "Mitigates" },
+        "evasion": { "label": "Evasion", "short": "Evasion" },
+        "resist": { "label": "Resistances", "short": "Resists", "tip": "Thermal, chemical and electric." },
+        "falldamage": { "label": "Fall Damage Reduction", "short": "Fall Damage" },
+        "movespeed": { "label": "Movement Speed", "short": "Move Speed", "tip": "Your top speed for how you're moving now." },
+        "cyberware": { "label": "Cyberware Capacity", "short": "Cyberware" },
+        "heals": { "label": "Healing Items", "short": "Healing", "tip": "With the time to the next one." },
+        "grenades": { "label": "Grenades", "short": "Grenades", "tip": "With the time to the next one." },
+        "launcher": { "label": "Projectile Launcher", "short": "Launcher", "tip": "With the time to the next shot." },
+        "os": { "label": "Operating System", "short": "OS" },
+        "oscharge": { "label": "Operating System Charge", "short": "OS Charge", "tip": "Sandevistan, Berserk or Overclock." },
+        "effects": { "label": "Active Effects", "short": "Effects", "tip": "Food, boosters and the rest, with the time left." },
+        "combat": { "label": "Combat", "short": "Combat" },
+        "enemies": { "label": "Enemies After You", "short": "Enemies" },
+        "nearest": { "label": "Nearest Enemy", "short": "Nearest" },
+        "lasthit": { "label": "Last Hit", "short": "Last Hit", "tip": "Hits on people. Vehicles don't count." },
+        "besthit": { "label": "Biggest Hit", "short": "Biggest Hit", "tip": "Your best while this line is showing." },
+        "livedps": { "label": "Damage Per Second Dealt", "short": "Dealing", "tip": "Your real damage in the last fight." },
+        "dealt": { "label": "Damage Dealt", "short": "Dealt", "tip": "Counts while this line is showing." },
+        "hurt": { "label": "Last Hit Taken", "short": "Took" },
+        "downs": { "label": "Takedowns", "short": "Takedowns", "tip": "Since you loaded this save." },
+        "downsall": { "label": "Takedowns In This Save", "short": "All Takedowns" },
+        "shots": { "label": "Shots Fired In This Save", "short": "Shots Fired" },
+        "quickhacks": {
+          "label": "Enemies Distracted In This Save",
+          "short": "Distracted",
+          "tip": "Enemies who went to check a device you used."
+        },
+        "wanted": { "label": "Wanted Level", "short": "Wanted" },
+        "stars": { "label": "Stars Drop In", "short": "Stars Drop" },
+        "police": { "label": "Police Sent After You", "short": "Police" },
+        "weapon": { "label": "Weapon", "short": "Weapon" },
+        "tier": { "label": "Weapon Tier", "short": "Tier" },
+        "ammo": { "label": "Ammo", "short": "Ammo", "tip": "In the magazine, then in reserve." },
+        "mag": { "label": "Magazine Size", "short": "Magazine" },
+        "dps": { "label": "Weapon DPS", "short": "DPS" },
+        "hitdmg": { "label": "Damage Per Hit", "short": "Per Hit" },
+        "firerate": { "label": "Attack Speed", "short": "Attack Speed" },
+        "reload": { "label": "Reload Time", "short": "Reload" },
+        "range": { "label": "Effective Range", "short": "Range" },
+        "charge": { "label": "Weapon Charge", "short": "Gun Charge" },
+        "speed": { "label": "Speed", "short": "Speed", "tip": "Uses the unit from the game's settings." },
+        "topspeed": { "label": "Top Speed", "short": "Top Speed", "tip": "Your fastest while this line is showing." },
+        "climb": { "label": "Vertical Speed", "short": "Vertical", "tip": "How fast you're going up or down." },
+        "move": { "label": "Movement", "short": "Movement", "tip": "Sprinting, sliding, falling and so on." },
+        "travelled": { "label": "Distance Travelled", "short": "Travelled", "tip": "Counts while this line is showing." },
+        "height": { "label": "Height Above Ground", "short": "Height" },
+        "coords": { "label": "Coordinates", "short": "Position", "tip": "X, Y and Z." },
+        "posx": { "label": "X", "short": "X" },
+        "posy": { "label": "Y", "short": "Y" },
+        "posz": { "label": "Z", "short": "Z" },
+        "heading": { "label": "Compass", "short": "Heading" },
+        "angle": { "label": "Angle", "short": "Angle", "tip": "The way you face, from -180 to 180." },
+        "pitch": { "label": "Camera Pitch", "short": "Pitch", "tip": "Above 0 is looking up." },
+        "fov": { "label": "Field Of View", "short": "FOV" },
+        "vehicle": { "label": "Vehicle", "short": "Vehicle" },
+        "carinfo": { "label": "Maker, Year And Power", "short": "Model" },
+        "carhealth": { "label": "Vehicle Health", "short": "Vehicle Health" },
+        "gear": { "label": "Gear", "short": "Gear" },
+        "rpm": { "label": "RPM", "short": "RPM" },
+        "tires": { "label": "Tires", "short": "Tires" },
+        "riders": { "label": "Passengers", "short": "Passengers" },
+        "launch": { "label": "0 To 60 Time", "short": "0 to 60", "tip": "0 to 100 if the game uses km/h. Stop first to start a new run." },
+        "airtime": { "label": "Air Time", "short": "Air Time", "tip": "Your last jump, then your best." },
+        "jump": { "label": "Jump Distance", "short": "Jump", "tip": "Your last jump, then your best." },
+        "flips": { "label": "Flips And Rolls", "short": "Flips", "tip": "In your last jump." },
+        "race": { "label": "Race Position", "short": "Race" },
+        "autodrive": { "label": "Auto Drive Left", "short": "Auto Drive" },
+        "area": { "label": "Area", "short": "Area" },
+        "gangs": { "label": "Local Gangs", "short": "Gangs" },
+        "zone": { "label": "Zone", "short": "Zone", "tip": "Public, restricted or dangerous." },
+        "clock": { "label": "Game Time", "short": "Time" },
+        "rain": { "label": "Rain", "short": "Rain" },
+        "music": { "label": "Music", "short": "Music", "tip": "What the radio is playing." },
+        "timespeed": { "label": "Time Speed", "short": "Time Speed" },
+        "people": { "label": "People Nearby", "short": "People", "tip": "Within 30 metres." },
+        "target": { "label": "Looking At", "short": "Looking At" },
+        "targethp": { "label": "Target Health", "short": "Their Health" },
+        "targetside": { "label": "Target Faction", "short": "Faction", "tip": "With how they feel about you." },
+        "targetrank": { "label": "Target Rank", "short": "Rank" },
+        "quest": { "label": "Quest", "short": "Quest" },
+        "questtype": { "label": "Quest Type", "short": "Type" },
+        "objective": { "label": "Objective", "short": "Objective" },
+        "objdist": { "label": "Objective Distance", "short": "Distance" },
+        "waypoint": { "label": "Waypoint Distance", "short": "Waypoint" },
+        "timer": { "label": "Quest Timer", "short": "Timer" },
+        "fps": { "label": "FPS", "short": "FPS" },
+        "avgfps": { "label": "Average FPS", "short": "Average FPS", "tip": "The average while this line is showing." },
+        "frametime": { "label": "Frame Time", "short": "Frame Time" },
+        "lowfps": { "label": "Lowest FPS", "short": "Lowest FPS", "tip": "The lowest while this line is showing." },
+        "session": { "label": "Time Since Loading", "short": "Playing For" },
+        "playtime": { "label": "Play Time", "short": "Play Time" },
+        "cansave": { "label": "Can You Save", "short": "Can Save" },
+        "options": { "label": "Active Options", "short": "Active", "tip": "Active Options has its own box too." }
+      },
+      "text": {
+        "none": "None",
+        "max": "Max",
+        "crit": "crit",
+        "headshot": "headshot",
+        "nooverclock": "No Overclock",
+        "unknown": "Unknown",
+        "invehicle": "In A Vehicle",
+        "swimming": "Swimming",
+        "diving": "Diving",
+        "walking": "Walking",
+        "notyet": "Not yet",
+        "onfoot": "On Foot",
+        "flat": "Flat",
+        "fine": "Fine",
+        "off": "Off",
+        "light": "Light",
+        "heavy": "Heavy",
+        "nothing": "Nothing",
+        "friendly": "friendly",
+        "hostile": "hostile",
+        "neutral": "neutral",
+        "yes": "Yes",
+        "no": "No",
+        "persecondpercent": "{value}% a second",
+        "persecond": "{value} a second",
+        "xp": "{value} XP",
+        "skillmax": "{level}, max",
+        "skillleft": "{level}, {xp} left",
+        "level": "{level}, Street Cred {cred}",
+        "perk": "{count} perk",
+        "attribute": "{count} attribute",
+        "relic": "{count} Relic",
+        "attributes": "Body {body}, Ref {reflexes}, Tech {tech}, Int {int}, Cool {cool}",
+        "skills": "Head {head}, Net {net}, Shin {shin}, Solo {solo}, Eng {eng}",
+        "resist": "Heat {heat}, Chem {chem}, Shock {shock}",
+        "nextin": "{value}, next in {seconds} s",
+        "active": "{value}, active",
+        "andmore": "{value}, {count} more",
+        "star": "{count} star",
+        "stars": "{count} stars",
+        "searching": "{value}, searching",
+        "iconic": "{value}, Iconic",
+        "best": "{value}, best {best}",
+        "flip": "{count} flip",
+        "flips": "{count} flips",
+        "roll": "{count} roll",
+        "rolls": "{count} rolls",
+        "clock": "Day {day}, {time}",
+        "nosave": "No, {why}",
+        "launchmph": "0 to 60",
+        "launchkmh": "0 to 100",
+        "combatstates": "Calm|Fighting|Calm|Sneaking",
+        "movestates": "-|Standing|Aiming|Crouching|Sprinting|Sliding|Sliding|Dodging|Climbing|Vaulting|On A Ladder|On A Ladder|On A Ladder|Jumping|Falling|Air Thrusters|Hovering|Superhero Fall|Jumping|Double Jump|Charge Jump|Hover Jump|Air Dodge|Landing|Hard Landing|Hard Landing|Hard Landing|Superhero Landing|Superhero Landing|Knocked Down|Crouch Sprinting|Knocked Down",
+        "compass": "N|NE|E|SE|S|SW|W|NW",
+        "zones": "Public|Public|Safe|Restricted|Dangerous",
+        "ranks": "Boss|Elite|MaxTac|Normal|Officer|Rare|Weak|Weak",
+        "questtypes": "Main Job|Side Job|Side Job|Gig|Cyberpsycho|Bounty|Vehicle|Apartment|Courier|Side Job",
+        "savelocks": "blocked|combat|scene|quest|blocked by the game|out of bounds|main menu|loading|busy|busy|scene|no save slots|no space|moving platform|music scene|photo mode|system"
+      },
+      "preview": { "hint": "Pick what it shows", "more": "More", "dontfit": "{count} don't fit" },
+      "badge": { "empty": "Empty", "off": "Off", "shown": "On", "line": "1 line", "lines": "{count} lines", "on": "{count} on" },
+      "notify": {
+        "empty": "Overlay {n} is empty.",
+        "filled": "Overlay {n}: {name}.",
+        "reset": "Overlay {n} reset.",
+        "activereset": "Active Options reset."
+      },
+      "active": {
+        "label": "Active Options",
+        "tip": "A list of every trainer option you have on.",
+        "show": { "label": "Show Active Options", "tip": "Shows the list on screen." },
+        "which": { "label": "Which Options", "tip": "Pick the menus it lists." },
+        "from": {
+          "self": { "label": "Self", "tip": "Lists options from the Self menu." },
+          "modifiers": { "label": "Modifiers", "tip": "Lists options from the Modifiers menu." },
+          "vehicles": { "label": "Vehicles", "tip": "Lists options from the Vehicles menu." },
+          "weapons": { "label": "Weapons", "tip": "Lists options from the Weapons menu." },
+          "teleports": { "label": "Teleports", "tip": "Lists options from the Teleports menu." },
+          "time": { "label": "Time", "tip": "Lists options from the Time and Weather menus." },
+          "misc": { "label": "Misc", "tip": "Lists options from the Misc menu." }
+        },
+        "order": { "label": "Order", "tip": "How the list is sorted." },
+        "most": { "label": "Most Lines", "tip": "The rest show as one 'more' line." },
+        "values": { "label": "Show Values", "tip": "Adds the number to options like Super Speed." },
+        "title": { "label": "Show Title", "tip": "Puts a heading with the count on top." },
+        "style": { "label": "Style", "tip": "Strips, one box behind it all, or just the text." },
+        "colour": { "label": "Text Colour", "tip": "Menu Theme and Fade follow the menu's colours." },
+        "notjusttext": "Not with Just Text",
+        "reset": { "label": "Reset Active Options", "tip": "Puts this page back to its defaults." },
+        "empty": "Nothing is on yet",
+        "more": "{count} more"
+      },
+      "box1": {
+        "label": "Overlay 1",
+        "tip": "Pick what this box shows and where it sits.",
+        "show": { "label": "Show Overlay 1", "tip": "Shows this box on screen once it has lines." },
+        "reset": { "label": "Reset Overlay 1", "tip": "Empties the box and puts its settings back." }
+      },
+      "box2": {
+        "label": "Overlay 2",
+        "tip": "Pick what this box shows and where it sits.",
+        "show": { "label": "Show Overlay 2", "tip": "Shows this box on screen once it has lines." },
+        "reset": { "label": "Reset Overlay 2", "tip": "Empties the box and puts its settings back." }
+      },
+      "box3": {
+        "label": "Overlay 3",
+        "tip": "Pick what this box shows and where it sits.",
+        "show": { "label": "Show Overlay 3", "tip": "Shows this box on screen once it has lines." },
+        "reset": { "label": "Reset Overlay 3", "tip": "Empties the box and puts its settings back." }
+      }
+    },
+    "vision": {
+      "label": "Vision",
+      "tip": "Night vision, picture looks, screen filters and field of view.",
+      "night": { "label": "Night Vision", "tip": "Bright green picture for dark places." },
+      "bright": { "label": "Brighter Picture", "tip": "Lifts dark places by about half." },
+      "picture": "Picture",
+      "look": { "label": "Colour Look", "tip": "Changes the game's picture but not the HUD." },
+      "looks": {
+        "none": "None",
+        "faded": "Faded",
+        "highcontrast": "High Contrast",
+        "cold": "Cold",
+        "vivid": "Vivid",
+        "neon": "Neon",
+        "acidgreen": "Acid Green",
+        "argame": "AR Game",
+        "overclock": "Overclock"
+      },
+      "fun": { "label": "Fun Effect", "tip": "Only the look, nothing happens to V." },
+      "funs": { "none": "None", "sick": "Sick", "berserk": "Berserk", "glitch": "Glitch", "camera": "Camera" },
+      "filters": "Screen Filters",
+      "tint": { "label": "Colour Filter", "tip": "Covers the HUD too." },
+      "tints": {
+        "off": "Off",
+        "green": "Green",
+        "amber": "Amber",
+        "red": "Red",
+        "blue": "Blue",
+        "cyan": "Cyan",
+        "purple": "Purple",
+        "pink": "Pink",
+        "sepia": "Sepia",
+        "white": "White",
+        "black": "Black",
+        "custom": "Custom"
+      },
+      "tintcolor": { "label": "Filter Colour", "tip": "The colour the Custom filter uses." },
+      "tintstrength": { "label": "Filter Strength", "tip": "How strong the colour filter is." },
+      "scanlines": { "label": "Scanlines", "tip": "Thin dark lines across the screen." },
+      "vignette": { "label": "Vignette", "tip": "Darkens the edges of the screen." },
+      "lens": { "label": "Lens", "tip": "Covers the HUD too." },
+      "lenses": {
+        "none": "None",
+        "oldtv": "Old TV",
+        "kiroshi": "Kiroshi",
+        "binoculars": "Binoculars",
+        "cracked": "Cracked",
+        "static": "Static",
+        "redglitch": "Red Glitch"
+      },
+      "lensstrength": { "label": "Lens Strength", "tip": "How strongly the lens shows." },
+      "camera": "Camera",
+      "fov": { "label": "Field Of View", "tip": "Goes past the game's own setting, first person only." },
+      "resets": "Reset",
+      "reset": { "label": "Reset Vision", "tip": "Turns everything here off." }
+    },
+    "flashlight": {
+      "label": "Flashlight",
+      "tip": "A light that points where you look, with looks, colours and rules.",
+      "enabled": { "label": "Flashlight", "tip": "A light that points where you look." },
+      "look": { "label": "Look", "tip": "Sets the brightness, range, width and colour in one go." },
+      "looks": {
+        "myown": "My Own",
+        "standard": "Standard",
+        "pockettorch": "Pocket Torch",
+        "spotlight": "Spotlight",
+        "floodlight": "Floodlight",
+        "candle": "Candle",
+        "brokentorch": "Broken Torch",
+        "nightvision": "Night Vision",
+        "police": "Police",
+        "party": "Party",
+        "glow": "Glow Around You"
+      },
+      "light": "Light",
+      "brightness": { "label": "Brightness", "tip": "How bright the beam is." },
+      "range": { "label": "Range", "tip": "How far the beam reaches." },
+      "width": { "label": "Width", "tip": "How wide the beam is, in degrees." },
+      "flicker": { "label": "Flicker", "tip": "How much the beam flickers." },
+      "colours": "Colour",
+      "color": { "label": "Colour", "tip": "The colour of the beam." },
+      "colors": {
+        "white": "White",
+        "warmwhite": "Warm White",
+        "coolwhite": "Cool White",
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "yellow": "Yellow",
+        "green": "Green",
+        "cyan": "Cyan",
+        "blue": "Blue",
+        "purple": "Purple",
+        "pink": "Pink",
+        "fade": "RGB Fade",
+        "police": "Police Flash",
+        "custom": "Custom"
+      },
+      "custom": { "label": "Custom Colour", "tip": "Changing it switches Colour to Custom." },
+      "cycle": { "label": "RGB Cycle Time", "tip": "How long one trip through all the colours takes." },
+      "shines": "When It Shines",
+      "aim": { "label": "While Aiming", "tip": "Only Then keeps it dark until you aim." },
+      "aims": { "stayson": "Stays On", "onlythen": "Only Then", "turnsoff": "Turns Off" },
+      "night": { "label": "Only At Night", "tip": "From 19:00 to 06:00." },
+      "scan": { "label": "Off While Scanning", "tip": "The beam goes dark while the scanner is up." },
+      "more": "More",
+      "sound": { "label": "Click Sound", "tip": "Plays when you switch the flashlight on or off." },
+      "reset": { "label": "Reset Flashlight", "tip": "Puts everything on this page back, except the switch itself." }
+    },
+    "firstequip": {
+      "label": "First Equip",
+      "tip": "Plays a weapon's first-equip animation again when you draw it.",
+      "enabled": { "label": "First Equip", "tip": "Drawing a weapon plays its first-equip animation again, outside combat." },
+      "chance": { "label": "Chance", "tip": "How often a draw plays it." },
+      "cooldown": { "label": "Cooldown", "tip": "Seconds after one plays before another can." },
+      "same": { "label": "Same Weapon", "tip": "New Weapon Only skips the weapon that played it last." },
+      "sames": { "every": "Every Draw", "new": "New Weapon Only" },
+      "types": "Weapon Types",
+      "handguns": { "label": "Handguns", "tip": "Pistols and revolvers." },
+      "smgs": { "label": "SMGs", "tip": "Submachine guns." },
+      "rifles": { "label": "Rifles", "tip": "Assault rifles and machine guns." },
+      "shotguns": { "label": "Shotguns", "tip": "Shotguns, double-barrels too." },
+      "snipers": { "label": "Sniper Rifles", "tip": "Precision and sniper rifles." },
+      "blades": { "label": "Blades", "tip": "Katanas, swords, knives, machetes, axes and chainswords." },
+      "blunt": { "label": "Blunt Weapons", "tip": "Hammers, clubs and bats." },
+      "other": { "label": "Everything Else", "tip": "Fists, cyberware arms and anything not listed above." },
+      "more": "More",
+      "clear": { "label": "Clear Cooldown", "tip": "Lets the next draw play it right away." },
+      "reset": { "label": "Reset To Defaults", "tip": "Puts every First Equip option back and turns it off." }
+    },
+    "title": "Misc"
+  },
+  "debug": {
+    "title": "Debug",
+    "itemlog": { "label": "Item Log", "tip": "Writes every item you gain or lose to the log, with full details in EasyTrainer.log." },
+    "write": "Write To The Log",
+    "fix": "Fix",
+    "reports": {
+      "all": {
+        "label": "Full Report",
+        "tip": "Writes every report below to EasyTrainer.log and the CET console.",
+        "what": "Full report"
+      },
+      "now": {
+        "label": "This Moment",
+        "tip": "Writes where you are, what you're doing and which options are on.",
+        "what": "This moment"
+      },
+      "options": {
+        "label": "Options And Hotkeys",
+        "tip": "Writes every option you changed and every hotkey you set.",
+        "what": "Options and hotkeys"
+      },
+      "gear": { "label": "Your Gear", "tip": "Writes the weapons, clothes and cyberware you have equipped.", "what": "Your gear" },
+      "vehicle": { "label": "Vehicle", "tip": "Writes the state of the car you're in and anything blocking it.", "what": "Vehicle" },
+      "target": {
+        "label": "What You're Looking At",
+        "tip": "Writes the person or thing in front of you.",
+        "what": "What you're looking at"
+      },
+      "effects": {
+        "label": "Effects On You",
+        "tip": "Writes every status effect on you and how long it has left.",
+        "what": "Effects on you"
+      }
+    },
+    "autounblock": {
+      "label": "Auto Unblock Driving",
+      "tip": "Gives you the gas back when driving is blocked. It can undo a block a quest wants."
+    },
+    "unblock": {
+      "label": "Unblock Driving Now",
+      "tip": "Hold when you're stuck in a car that won't drive. It can undo a block a quest wants."
+    }
   }
 }

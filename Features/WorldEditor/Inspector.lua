@@ -1,3 +1,4 @@
+local Math = require("Utils/Math")
 local Physics = require("Features/WorldEditor/Physics")
 local Entities = require("Features/WorldEditor/Entities")
 local FreeCam = require("Features/WorldEditor/FreeCam")
@@ -37,11 +38,6 @@ local function Copy(vector)
     return { x = vector.x, y = vector.y, z = vector.z }
 end
 
-local function Distance(a, b)
-    if not a or not b then return nil end
-    return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2)
-end
-
 local function NameString(name)
     if name == nil then return nil end
     local text = Safe(function() return Game.NameToString(name) end) or tostring(name)
@@ -51,7 +47,7 @@ end
 
 local function AngleBetween(a, b)
     local dot = a.x * b.x + a.y * b.y + a.z * b.z
-    return math.deg(math.acos(math.max(-1, math.min(1, dot))))
+    return math.deg(math.acos(Math.Clamp(dot, -1, 1)))
 end
 
 local function ReadCamera(player)
@@ -97,7 +93,7 @@ function Inspector.RaycastAll(from, to, groups)
         end)
         if ok and success and result then
             local position = Copy(result.position)
-            local hitDistance = Distance(from, position)
+            local hitDistance = Math.Distance(from, position)
             if hitDistance then
                 table.insert(hits, {
                     Position = position,
@@ -155,7 +151,7 @@ local function DescribeEntity(object, kind, camera)
         Collision = Physics.DescribeCollision(object),
         Position = position,
         Yaw = angles and angles.yaw or nil,
-        Distance = Distance(camera.Position, position)
+        Distance = Math.Distance(camera.Position, position)
     }
 end
 
@@ -222,7 +218,7 @@ local function ReadPlayer(player, camera)
     return {
         Position = position,
         Yaw = Safe(function() return player:GetWorldYaw() end) or 0,
-        CameraDistance = Distance(camera.Position, position)
+        CameraDistance = Math.Distance(camera.Position, position)
     }
 end
 

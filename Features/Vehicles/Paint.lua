@@ -1,4 +1,8 @@
+local Safe = require("Core/Safe")
+local Colors = require("Utils/Color")
+local List = require("Utils/List")
 local Notify = require("Utils/Notify")
+local Text = require("Utils/Text")
 local Vehicle = require("Utils/Vehicle")
 
 local Paint = {
@@ -37,28 +41,9 @@ local GAMMA = 2.2
 local s_ChangedAt = nil
 local s_Warned = nil
 
-local function Byte(value)
-    return math.floor((math.max(0, math.min(1, tonumber(value) or 0)) * 255) + 0.5)
-end
-
 local function Linear(value)
-    return math.floor((((Byte(value) / 255) ^ GAMMA) * 255) + 0.5)
-end
-
-local function ToHex(color)
-    return string.format("#%02X%02X%02X", Byte(color.R), Byte(color.G), Byte(color.B))
-end
-
-local function HexDigits(text)
-    if type(text) ~= "string" then return nil end
-    return text:match("^%s*#?(%x%x%x%x%x%x)%s*$")
-end
-
-local function Assign(color, digits)
-    color.R = tonumber(digits:sub(1, 2), 16) / 255
-    color.G = tonumber(digits:sub(3, 4), 16) / 255
-    color.B = tonumber(digits:sub(5, 6), 16) / 255
-    color.A = 1
+    -- the game reads paint as linear colour, so the picked colour gets gamma corrected or the car won't match the picker
+    return math.floor((((Colors.Byte(value) / 255) ^ GAMMA) * 255) + 0.5)
 end
 
 local function Roll(color)
@@ -99,12 +84,9 @@ local function Supported(vehicle)
     return record ~= nil and record:HasVisualCustomization() and not record:VisualCustomizationTeaser()
 end
 
-Paint.Supported = Supported
-
 local function PaintAllowed(component, wrapped)
     if Paint.AnyVehicle then
-        local ok, supported = pcall(function() return Supported(component:GetEntity()) end)
-        if ok and supported then return true end
+        if Safe.Call(function() return Supported(component:GetEntity()) end) then return true end
     end
     return wrapped()
 end
@@ -132,17 +114,17 @@ function Paint.Randomize()
 end
 
 function Paint.Load(entry)
-    local primary, secondary = HexDigits(entry.Primary), HexDigits(entry.Secondary)
+    local primary, secondary = Colors.HexDigits(entry.Primary), Colors.HexDigits(entry.Secondary)
     if not primary or not secondary then return false end
 
-    Assign(Paint.Primary, primary)
-    Assign(Paint.Secondary, secondary)
+    Colors.FromDigits(Paint.Primary, primary)
+    Colors.FromDigits(Paint.Secondary, secondary)
     return true
 end
 
 function Paint.Save(name)
-    local primary, secondary = ToHex(Paint.Primary), ToHex(Paint.Secondary)
-    name = tostring(name or ""):match("^%s*(.-)%s*$")
+    local primary, secondary = Colors.ToHex(Paint.Primary), Colors.ToHex(Paint.Secondary)
+    name = Text.Trim(name)
     if name == "" then name = primary .. " / " .. secondary end
 
     table.insert(Paint.Saved, { Name = name, Primary = primary, Secondary = secondary })
@@ -151,18 +133,13 @@ end
 
 function Paint.Color(hex)
     local color = { R = 0, G = 0, B = 0, A = 1 }
-    local digits = HexDigits(hex)
-    if digits then Assign(color, digits) end
+    local digits = Colors.HexDigits(hex)
+    if digits then Colors.FromDigits(color, digits) end
     return color
 end
 
 function Paint.Delete(entry)
-    for index, saved in ipairs(Paint.Saved) do
-        if saved == entry then
-            table.remove(Paint.Saved, index)
-            return
-        end
-    end
+    List.Remove(Paint.Saved, entry)
 end
 
 local function Warn(vehicle, explicit, key)
@@ -186,6 +163,7 @@ function Paint.Apply(vehicle, explicit)
         return false
     end
 
+    -- the game locks paint once a car is damaged, so take that lock off first
     vehicle:GetVehiclePS():SetVehicleVisualCustomizationnBlockedByDamage(false)
 
     local template = Template()

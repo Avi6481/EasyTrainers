@@ -1,4 +1,5 @@
 local Layout = require("Style/Layout")
+local Math = require("Utils/Math")
 
 local Scale = {}
 
@@ -20,7 +21,7 @@ local function TargetScale()
         local _, height = GetDisplayResolution()
         if height and height > 0 then target = height / Scale.BaseHeight end
     end
-    return math.max(Scale.Min, math.min(Scale.Max, target))
+    return Math.Clamp(target, Scale.Min, Scale.Max)
 end
 
 function Scale.Update(onRescale)

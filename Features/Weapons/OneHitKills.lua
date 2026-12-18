@@ -4,12 +4,8 @@ local OneHitKills = {
 
 local s_Targets = {}
 
-function OneHitKills.OnHit(target, hitEvent)
-    if not OneHitKills.Enabled or not target or target:IsPlayer() then return end
-
-    local attack = hitEvent.attackData
-    local instigator = attack and attack:GetInstigator()
-    if instigator and instigator:IsPlayer() then table.insert(s_Targets, target) end
+function OneHitKills.OnHit(target)
+    if OneHitKills.Enabled and target then table.insert(s_Targets, target) end
 end
 
 local function Protected(godMode, id)

@@ -7,6 +7,7 @@ local Scale = require("Style/Scale")
 local NavigationStyle = require("Navigation/NavigationStyle")
 local Footer = require("Panels/Footer/Footer")
 local SubmenuBar = require("Panels/SubmenuBar/SubmenuBar")
+local Math = require("Utils/Math")
 
 local Navigation = {}
 
@@ -169,7 +170,7 @@ local function UpdateWheel()
     if now - s_LastWheel < NavigationStyle.MouseWheelCooldown then return end
     s_LastWheel = now
 
-    local rows = math.max(1, math.min(5, NavigationStyle.MouseWheelRows))
+    local rows = Math.Clamp(NavigationStyle.MouseWheelRows, 1, 5)
     for _ = 1, rows do
         if wheel > 0 then StepUp() else StepDown() end
     end
@@ -232,6 +233,7 @@ function Navigation.UpdateInput()
     end
 
     if Sheet().SheetOpen() then
+        if nav.Adjust ~= 0 then Sheet().SheetJump(nav.Adjust > 0 and 1 or -1) end
         nav.Adjust = 0
         nav.EditPressed = false
     end
@@ -416,7 +418,7 @@ function Navigation.End()
         nav.Current = 1
         nav.FirstVisible = 0
     else
-        nav.Current = math.max(1, math.min(nav.Total, nav.Current))
+        nav.Current = Math.Clamp(nav.Current, 1, nav.Total)
         SettleOnSelectable()
     end
 
@@ -433,7 +435,7 @@ function Navigation.End()
         if current > nav.FirstVisible + scrollRows then nav.FirstVisible = current - scrollRows end
     end
 
-    nav.FirstVisible = math.max(0, math.min(maxFirst, nav.FirstVisible))
+    nav.FirstVisible = Math.Clamp(nav.FirstVisible, 0, maxFirst)
 
     local target = nav.FirstVisible * Navigation.RowStep()
     nav.ScrollOffset, s_ScrollVelocity = Animation.SmoothDamp(nav.ScrollOffset, target, s_ScrollVelocity, NavigationStyle.ScrollSmoothTime, State.Time.Delta)

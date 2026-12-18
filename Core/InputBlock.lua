@@ -215,6 +215,8 @@ local function Clear()
     s_Mode = nil
 end
 
+-- the old menu put NoDriving and other restrictions on V while it was open, a save made then kept them and the car
+-- wouldn't drive. the menu only blocks its own keys in the input handler now, so nothing ends up in a save
 function InputBlock.Update()
     local available = not State.OverlayOpen and Input.IsAvailable()
     local menuOpen = available and InputBlock.Enabled and State.Menu.Open

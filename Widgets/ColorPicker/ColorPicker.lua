@@ -1,6 +1,5 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
-local Icons = require("Core/Icons")
 local Input = require("Core/Input")
 local State = require("Core/State")
 local Style = require("Style/Style")
@@ -17,6 +16,7 @@ local SliderStyle = require("Widgets/Slider/SliderStyle")
 local InputText = require("Widgets/InputText/InputText")
 local Break = require("Widgets/Break/Break")
 local Button = require("Widgets/Button/Button")
+local Colors = require("Utils/Color")
 
 local ColorPicker = {
     Style = {}
@@ -92,44 +92,8 @@ local function Assign(target, source)
     target.A = source.A
 end
 
-local function RgbToHsv(r, g, b)
-    local maximum = math.max(r, g, b)
-    local chroma = maximum - math.min(r, g, b)
-    local saturation = maximum > 0 and (chroma / maximum) or 0
-    if chroma <= 0 then return 0, saturation, maximum end
-
-    local hue = 0
-    if maximum == r then
-        hue = ((g - b) / chroma) % 6
-    elseif maximum == g then
-        hue = ((b - r) / chroma) + 2
-    else
-        hue = ((r - g) / chroma) + 4
-    end
-
-    return hue / 6, saturation, maximum
-end
-
-local function HsvToRgb(h, s, v)
-    if s <= 0 then return v, v, v end
-
-    h = math.fmod(h, 1) * 6
-    local sector = math.floor(h)
-    local f = h - sector
-    local p = v * (1 - s)
-    local q = v * (1 - (s * f))
-    local t = v * (1 - (s * (1 - f)))
-
-    if sector == 0 then return v, t, p end
-    if sector == 1 then return q, v, p end
-    if sector == 2 then return p, v, t end
-    if sector == 3 then return p, q, v end
-    if sector == 4 then return t, p, v end
-    return v, p, q
-end
-
 local function HsvColor(h, s, v)
-    local r, g, b = HsvToRgb(h, s, v)
+    local r, g, b = Colors.HsvToRgb(h, s, v)
     return Draw.RGBA(Byte(r), Byte(g), Byte(b), 255)
 end
 
@@ -140,22 +104,9 @@ function ColorPicker.ToHex(color, alpha)
     return string.format("#%02X%02X%02X", Byte(color.R), Byte(color.G), Byte(color.B))
 end
 
-function ColorPicker.FromHex(text, color)
-    local hex = (tostring(text or ""):gsub("[# ]", ""))
-    if hex:find("%X") then return false end
-    if #hex ~= 6 and #hex ~= 8 then return false end
-
-    color.R = tonumber(hex:sub(1, 2), 16) / 255
-    color.G = tonumber(hex:sub(3, 4), 16) / 255
-    color.B = tonumber(hex:sub(5, 6), 16) / 255
-    if #hex == 8 then color.A = tonumber(hex:sub(7, 8), 16) / 255 end
-
-    return true
-end
-
 local function SyncHsv()
     local color = s_Editor.Target
-    local hue, saturation, brightness = RgbToHsv(color.R, color.G, color.B)
+    local hue, saturation, brightness = Colors.RgbToHsv(color.R, color.G, color.B)
 
     if brightness > 0.001 and saturation > 0.001 then s_Editor.Hue = hue end
     if brightness > 0.001 then s_Editor.Saturation = saturation end
@@ -169,7 +120,7 @@ end
 
 local function ApplyHsv()
     local color = s_Editor.Target
-    color.R, color.G, color.B = HsvToRgb(s_Editor.Hue, s_Editor.Saturation, s_Editor.Brightness)
+    color.R, color.G, color.B = Colors.HsvToRgb(s_Editor.Hue, s_Editor.Saturation, s_Editor.Brightness)
     Changed()
 end
 
@@ -208,7 +159,7 @@ end
 
 local function AdjustHint()
     local device = State.Device.Device
-    local arrows = Icons.Get("ArrowLeft") .. " " .. Icons.Get("ArrowRight")
+    local arrows = "Left/Right"
 
     if device == State.Devices.Controller then return HighlightStyle.ShowControllerHint and arrows or nil end
     if device == State.Devices.Keyboard then return HighlightStyle.ShowKeyboardHint and arrows or nil end
@@ -388,7 +339,7 @@ local function EditorView()
     local hex = { Value = ColorPicker.ToHex(s_Editor.Target, s_Editor.Alpha) }
     if InputText.Draw("Hex", hex, s_Editor.Alpha and 9 or 7) then
         local parsed = Copy(s_Editor.Target)
-        if ColorPicker.FromHex(hex.Value, parsed) then
+        if Colors.FromHex(hex.Value, parsed) then
             if not s_Editor.Alpha then parsed.A = s_Editor.Target.A end
             Assign(s_Editor.Target, parsed)
             SyncHsv()

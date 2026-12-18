@@ -1,6 +1,7 @@
 local Icons = require("Core/Icons")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Doc = require("View/Doc")
 local Development = require("Features/Development/Development")
 local Snapshot = require("Features/Development/Snapshot")
 local Skills = require("Features/Development/Skills")
@@ -44,18 +45,14 @@ local function Info(entry)
     if doc then return doc end
 
     local info = SkillRewards.BySkill[entry.Skill.Id]
-    doc = {
-        { Kind = "Eyebrow", Text = info.Name or L(SkillKey(entry.Skill)) },
-        { Kind = "Title", Text = tip("development.skillrewards.levelname", { level = entry.Level }) },
-        { Kind = "Separator" },
-        {
-            Kind = "Row",
-            Label = L("development.skillrewards.status"),
-            Value = L(earned and "development.skillrewards.earned" or "development.skillrewards.locked"),
-            Tone = earned and "Strong" or "Soft"
-        },
-        { Kind = "Text", Text = info.Rewards[entry.Level] }
-    }
+    doc = Doc.New(info.Name or L(SkillKey(entry.Skill)), tip("development.skillrewards.levelname", { level = entry.Level }))
+    table.insert(doc, {
+        Kind = "Row",
+        Label = L("development.skillrewards.status"),
+        Value = L(earned and "development.skillrewards.earned" or "development.skillrewards.locked"),
+        Tone = earned and "Strong" or "Soft"
+    })
+    Doc.Text(doc, info.Rewards[entry.Level])
     entry.Docs[earned] = doc
     return doc
 end
@@ -74,7 +71,9 @@ local function View(skill)
         local entry = Entry(skill, target)
         local earned = target <= level
 
-        if Widgets.ValueRow(earned and entry.EarnedLabel or entry.Label, info.Plain[target], not earned) then
+        if earned then
+            Widgets.ValueRow(entry.EarnedLabel, info.Plain[target], false)
+        elseif Widgets.HoldButton(entry.Label) then
             Development.Queue(Skills.Raise, skill, target)
         end
         Widgets.Tip(L(earned and "development.skillrewards.earnedtip" or "development.skillrewards.tip"))

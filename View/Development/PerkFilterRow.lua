@@ -1,5 +1,6 @@
 local Ref = require("Core/Ref")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
 local PerkFilter = require("Features/Development/PerkFilter")
 
 local PerkFilterRow = {}
@@ -10,16 +11,12 @@ local s_Items = nil
 local function Items()
     if s_Items then return s_Items end
 
-    s_Items = {}
-    for index, mode in ipairs(PerkFilter.Modes) do
-        s_Items[index] = { Label = L("development.perkfilter.modes." .. mode:lower()), Tip = "" }
-    end
+    s_Items = Rows.Choices(PerkFilter.Modes, "development.perkfilter.modes.", { Lower = true })
     return s_Items
 end
 
 function PerkFilterRow.Draw()
-    Widgets.Dropdown(L("development.perkfilter.label"), s_Mode, Items())
-    Widgets.Tip(L("development.perkfilter.tip"))
+    Rows.Dropdown("development.perkfilter", s_Mode, Items())
 end
 
 function PerkFilterRow.Empty()

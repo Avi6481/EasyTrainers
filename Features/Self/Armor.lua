@@ -1,4 +1,6 @@
+local Safe = require("Core/Safe")
 local StatModifiers = require("Utils/StatModifiers")
+local Math = require("Utils/Math")
 
 local Armor = {
     Enabled = false,
@@ -34,15 +36,15 @@ function Armor.Reduction()
 end
 
 function Armor.Update(player)
-    Armor.Amount = math.max(Armor.Min, math.min(Armor.Max, Armor.Amount))
-    StatModifiers.Sync(OWNER, Armor.Enabled, Armor.Amount, player:GetEntityID(), Build)
+    -- the old slider went up to 5000, values saved back then get capped here
+    Armor.Amount = Math.Clamp(Armor.Amount, Armor.Min, Armor.Max)
+    StatModifiers.SyncPlayer(OWNER, Armor.Enabled, Armor.Amount, player, Build)
 
     local now = os.clock()
     if now < s_Next then return end
     s_Next = now + INTERVAL
 
-    local ok, value = pcall(Measure, player)
-    s_Reduction = ok and value or nil
+    s_Reduction = Safe.Call(Measure, player)
 end
 
 function Armor.Reset()

@@ -20,7 +20,7 @@ local function Build()
 end
 
 function AllResistances.Update(player)
-    StatModifiers.Sync(OWNER, AllResistances.Enabled, AllResistances.Percent, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, AllResistances.Enabled, AllResistances.Percent, player, Build)
 end
 
 return AllResistances

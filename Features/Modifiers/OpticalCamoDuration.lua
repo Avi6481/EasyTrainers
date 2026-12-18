@@ -14,7 +14,7 @@ local function Build()
 end
 
 function OpticalCamoDuration.Update(player)
-    StatModifiers.Sync(OWNER, OpticalCamoDuration.Enabled, OpticalCamoDuration.Multiplier, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, OpticalCamoDuration.Enabled, OpticalCamoDuration.Multiplier, player, Build)
 end
 
 return OpticalCamoDuration

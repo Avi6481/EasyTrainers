@@ -1,13 +1,22 @@
-local Logger = require("Core/Logger")
+local Group = require("Core/Group")
+local Safe = require("Core/Safe")
 
 local World = {}
 
 World.Time = require("Features/World/Time")
+World.SlowMotion = require("Features/World/SlowMotion")
 World.Weather = require("Features/World/Weather")
 World.Facts = require("Features/World/Facts")
 
 local FEATURES = {
-    { "Time", World.Time, { "Freeze", "Sync", "DayEnabled", "DaySpeed", "NightEnabled", "NightSpeed", "LapseEnabled", "LapseSpeed", "SkipDays", "SkipStep" } },
+    {
+        "Time", World.Time,
+        {
+            "Freeze", "Sync", "DayEnabled", "DaySpeed", "NightEnabled", "NightSpeed", "LapseEnabled", "LapseSpeed", "SkipDays",
+            "SkipHours", "SkipStep", "Smooth", "Glide"
+        }
+    },
+    { "SlowMotion", World.SlowMotion, { "Enabled", "Scale" } },
     { "Weather", World.Weather, { "Freeze", "Blend" } },
     { "Facts", World.Facts, { "KeepCensorship", "Kept" } }
 }
@@ -15,49 +24,26 @@ local FEATURES = {
 local WATCH_TIME = 1
 local MAX_DELTA = 0.1
 
-local s_Queue = {}
-local s_WatchUntil = 0
-local s_LastClock = nil
-local s_Failed = {}
+local Try = Safe.Tracker()
 
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
-
-local function Each(stage, ...)
-    for _, entry in ipairs(FEATURES) do
-        local callback = entry[2][stage]
-        if callback then Try(entry[1], callback, ...) end
-    end
-end
+local s_Queue = Group.Queue("World action", Try)
+local s_Watch = Group.Watch(WATCH_TIME)
+local s_Clock = Group.Clock(MAX_DELTA, true)
 
 function World.Watch()
-    s_WatchUntil = os.clock() + WATCH_TIME
+    s_Watch:Touch()
 end
 
 function World.Watching()
-    return os.clock() < s_WatchUntil
+    return s_Watch:Active()
 end
 
 function World.Run(action)
-    table.insert(s_Queue, action)
-end
-
-local function RunQueue(player)
-    local queue = s_Queue
-    s_Queue = {}
-    for _, action in ipairs(queue) do Try("World action", action, player) end
+    s_Queue:Add(action)
 end
 
 function World.Bind(store)
-    for _, entry in ipairs(FEATURES) do
-        if #entry[3] > 0 then store:Bind("World." .. entry[1], entry[2], entry[3]) end
-    end
+    Group.Bind(store, "World", FEATURES)
 end
 
 function World.Initialize()
@@ -65,11 +51,11 @@ end
 
 function World.Update(player)
     local now = os.clock()
-    local delta = s_LastClock and math.max(0, math.min(MAX_DELTA, now - s_LastClock)) or 0
-    s_LastClock = now
+    local delta = s_Clock:Tick(now)
 
-    if #s_Queue > 0 then RunQueue(player) end
+    s_Queue:Flush(player)
     Try("Time", World.Time.Update, player, delta)
+    Try("Slow motion", World.SlowMotion.Update)
     Try("Weather", World.Weather.Update)
     Try("Facts", World.Facts.Update, now)
 
@@ -78,15 +64,19 @@ function World.Update(player)
     Try("Weather refresh", World.Weather.Refresh)
 end
 
+function World.Draw()
+    Group.Each(FEATURES, Try, "Draw")
+end
+
 function World.Reset()
-    s_Queue = {}
-    s_LastClock = nil
-    Each("Reset")
+    s_Queue:Clear()
+    s_Clock:Reset()
+    Group.Each(FEATURES, Try, "Reset")
 end
 
 function World.Shutdown(player)
-    s_Queue = {}
-    Each("Shutdown", player)
+    s_Queue:Clear()
+    Group.Each(FEATURES, Try, "Shutdown", player)
 end
 
 return World

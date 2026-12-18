@@ -14,7 +14,7 @@ local function Build()
 end
 
 function BerserkDuration.Update(player)
-    StatModifiers.Sync(OWNER, BerserkDuration.Enabled, BerserkDuration.Multiplier, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, BerserkDuration.Enabled, BerserkDuration.Multiplier, player, Build)
 end
 
 return BerserkDuration

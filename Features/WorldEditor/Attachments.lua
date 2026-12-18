@@ -120,6 +120,7 @@ end
 local function Hold(entry, kind)
     entry.Held = Physics.Hold(entry.Child, kind)
     entry.Collision = Physics.DisableCollision(entry.Child)
+    -- attached cars used to fly off, so they're frozen in place while they hang on a parent
     entry.Frozen = entry.Held.Kind == "Vehicle" and Physics.SetMovable(entry.Child, false)
 end
 
@@ -159,12 +160,6 @@ function Attachments.Offset(child, parent)
     local childPosition, childRotation = Pose(child)
     if not parentPosition or not childPosition then return nil end
     return Relative(parentPosition, parentRotation, childPosition, childRotation)
-end
-
-function Attachments.GetLocal(child)
-    local entry = Attachments.Get(child)
-    if not entry then return nil end
-    return entry.LocalPosition, entry.LocalRotation
 end
 
 function Attachments.SetLocal(child, position, rotation)

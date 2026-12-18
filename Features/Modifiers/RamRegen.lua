@@ -12,7 +12,7 @@ local function Build()
 end
 
 function RamRegen.Update(player)
-    StatModifiers.Sync(OWNER, RamRegen.Enabled, RamRegen.Multiplier, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, RamRegen.Enabled, RamRegen.Multiplier, player, Build)
 end
 
 return RamRegen

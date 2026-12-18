@@ -12,7 +12,7 @@ local function Build()
 end
 
 function SandevistanDuration.Update(player)
-    StatModifiers.Sync(OWNER, SandevistanDuration.Enabled, SandevistanDuration.Multiplier, player:GetEntityID(), Build)
+    StatModifiers.SyncPlayer(OWNER, SandevistanDuration.Enabled, SandevistanDuration.Multiplier, player, Build)
 end
 
 return SandevistanDuration

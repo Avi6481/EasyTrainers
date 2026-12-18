@@ -1,5 +1,5 @@
-local Teleport = require("Utils/Teleport")
 local Weapon = require("Utils/Weapon")
+local TeleportGun = require("Features/Weapons/TeleportGun")
 
 local FlyingThunderGod = {
     Enabled = false
@@ -16,12 +16,12 @@ function FlyingThunderGod.OnProjectileHit(eventData)
     if position then s_Target = { x = position.x, y = position.y, z = position.z } end
 end
 
-function FlyingThunderGod.Update(player)
+function FlyingThunderGod.Update(player, now)
     if not s_Target then return end
 
     local target = s_Target
     s_Target = nil
-    if FlyingThunderGod.Enabled then Teleport.To(player, target.x, target.y, target.z) end
+    if FlyingThunderGod.Enabled then TeleportGun.Go(player, target, now) end
 end
 
 function FlyingThunderGod.Reset()

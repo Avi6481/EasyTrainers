@@ -1,9 +1,12 @@
-local Logger = require("Core/Logger")
+local Safe = require("Core/Safe")
+local Group = require("Core/Group")
 local Notify = require("Utils/Notify")
+local Player = require("Utils/Player")
 local Catalog = require("Features/Development/Catalog")
 local Snapshot = require("Features/Development/Snapshot")
 local SkillRewards = require("Features/Development/SkillRewards")
 local PerkFilter = require("Features/Development/PerkFilter")
+local Skills = require("Features/Development/Skills")
 
 local Development = {
     ForceBuy = true
@@ -13,23 +16,15 @@ local REFRESH_INTERVAL = 0.5
 local WATCH_TIME = 1
 
 local s_Queue = {}
-local s_WatchUntil = 0
+local s_Watch = Group.Watch(WATCH_TIME)
 local s_NextRefresh = 0
-local s_Failed = {}
 
-local function Try(name, callback, ...)
-    local ok, err = pcall(callback, ...)
-    if not ok and not s_Failed[name] then
-        s_Failed[name] = true
-        Logger.Log(name .. " failed: " .. tostring(err))
-    end
-    return ok
-end
+local Try = Safe.Tracker()
 
 function Development.Watch()
     local now = os.clock()
-    if now > s_WatchUntil then Notify.Warning(L("notify.dev.save"), 6) end
-    s_WatchUntil = now + WATCH_TIME
+    if s_Watch:Expired(now) then Notify.Warning(L("notify.dev.save"), 6) end
+    s_Watch:Touch(now)
 end
 
 function Development.Queue(action, ...)
@@ -54,9 +49,21 @@ end
 function Development.Initialize()
 end
 
+local function NotV(player)
+    local why = Player.NotV(player)
+    if not why then return false end
+
+    if #s_Queue > 0 then
+        s_Queue = {}
+        Notify.Warning(L(why))
+    end
+    return true
+end
+
 function Development.Update(player)
     local now = os.clock()
-    if now >= s_WatchUntil and #s_Queue == 0 then return end
+    if not s_Watch:Active(now) and #s_Queue == 0 then return end
+    if NotV(player) then return end
 
     local data = PlayerDevelopmentSystem.GetData(player)
     if not data then return end
@@ -73,11 +80,13 @@ end
 
 function Development.Reset()
     s_Queue = {}
+    Skills.ClearWanted()
     Snapshot.Clear()
 end
 
 function Development.Shutdown()
     s_Queue = {}
+    Skills.ClearWanted()
 end
 
 return Development

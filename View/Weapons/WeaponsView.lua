@@ -1,9 +1,11 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
 local Weapons = require("Features/Weapons/Weapons")
 local WeaponSettingsView = require("View/Weapons/WeaponSettingsView")
 local WeaponItemsView = require("View/Weapons/WeaponItemsView")
+local MyWeaponsView = require("View/Weapons/MyWeaponsView")
 local AmmoView = require("View/Weapons/AmmoView")
 local TuningView = require("View/Weapons/TuningView")
 local ExplosiveBulletsView = require("View/Weapons/ExplosiveBulletsView")
@@ -12,46 +14,51 @@ local WeaponsView = {}
 
 local KEY = "weapons."
 
-local s_Refs = {}
+local Row = Rows.Prefix(KEY)
 
-local function Enabled(name)
-    local ref = s_Refs[name]
+local s_Refs = {}
+local s_Elements = nil
+
+local function Field(name, field)
+    local id = name .. "." .. field
+    local ref = s_Refs[id]
     if not ref then
-        ref = Ref.Field(Weapons[name], "Enabled")
-        s_Refs[name] = ref
+        ref = Ref.Field(Weapons[name], field)
+        s_Refs[id] = ref
     end
     return ref
 end
 
-local function Link(key, menu)
-    Widgets.SubmenuButton(L(KEY .. key .. ".label"), menu)
-    Widgets.Tip(L(KEY .. key .. ".tip"))
+local function Enabled(name)
+    return Field(name, "Enabled")
 end
 
 local function Toggle(key, name)
-    Widgets.Toggle(L(KEY .. key .. ".label"), Enabled(name))
-    Widgets.Tip(L(KEY .. key .. ".tip"))
+    Row.Toggle(key, Enabled(name))
+end
+
+local function Seconds(key, name, min, max)
+    Row.SliderInt(key, Field(name, "Seconds"), min, max, 1, "%d s", Enabled(name))
+end
+
+local function Elements()
+    if s_Elements then return s_Elements end
+
+    s_Elements = Rows.Choices(Weapons.ElementalRounds.Types, KEY .. "elementalrounds.types.")
+    return s_Elements
 end
 
 local function Manage(key, action, hold)
-    local label = L(KEY .. key .. ".label")
-    local pressed
-    if hold then
-        pressed = Widgets.HoldButton(label)
-    else
-        pressed = Widgets.Button(label)
-    end
-    Widgets.Tip(L(KEY .. key .. ".tip"))
-    if pressed then Weapons.Run(action) end
+    if Row.Button(key, nil, hold) then Weapons.Run(action) end
 end
 
 local function Links()
-    Link("settings", WeaponSettingsView.Menu)
-    Link("weaponitems", WeaponItemsView.Menu)
-    Link("ammo", AmmoView.Menu)
-    Widgets.SubmenuButton(L("weapons.tuning.label"), TuningView.Menu)
-    Widgets.Tip(L("weapons.tuning.tip"))
-    Link("explosivebullets", ExplosiveBulletsView.Menu)
+    Row.Link("settings", WeaponSettingsView.Menu)
+    Row.Link("weaponitems", WeaponItemsView.Menu)
+    Row.Link("myweapons", MyWeaponsView.Menu)
+    Row.Link("ammo", AmmoView.Menu)
+    Row.Link("tuning", TuningView.Menu)
+    Row.Link("explosivebullets", ExplosiveBulletsView.Menu)
 end
 
 local function Ammo()
@@ -68,6 +75,7 @@ local function Damage()
     Toggle("alwayscrit", "AlwaysCrit")
     Toggle("insanecritdamage", "InsaneCritDamage")
     Toggle("shotgunspray", "ShotgunSpray")
+    Row.Dropdown("elementalrounds", Field("ElementalRounds", "Type"), Elements())
 end
 
 local function Accuracy()
@@ -79,14 +87,19 @@ local function Accuracy()
 end
 
 local function Special()
-    Widgets.Break(L(KEY .. "special"))
+    Widgets.Break(L(KEY .. "specialweapons"))
     Toggle("forcegun", "ForceGun")
-    Toggle("gravitygun", "GravityGun")
+    Toggle("pickupgun", "PickUpGun")
+    Toggle("blackhole", "BlackHole")
+    Toggle("magnetgun", "MagnetGun")
     Toggle("flyingthundergod", "FlyingThunderGod")
     Toggle("smartblade", "SmartBlade")
     Toggle("teleportgun", "TeleportGun")
-    Toggle("blackwall", "Blackwall")
     Toggle("dualwield", "DualWield")
+    Toggle("blackwall", "Blackwall")
+    Seconds("slowmogun", "SlowMoGun", 2, 20)
+    Seconds("zerogun", "ZeroGun", 3, 20)
+    Toggle("balloongun", "BalloonGun")
 end
 
 local function Melee()
@@ -96,6 +109,7 @@ local function Melee()
     Toggle("bladecarnage", "BladeCarnage")
     Toggle("infinitecombo", "InfiniteCombo")
     Toggle("explosiveknives", "ExplosiveKnives")
+    Row.SliderInt("homerun", Field("HomeRun", "Power"), 10, 100, 5, "%d", Enabled("HomeRun"))
 end
 
 local function Smart()

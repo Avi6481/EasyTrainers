@@ -224,14 +224,6 @@ function History.Redo()
     Step(s_Redo, s_Undo, false)
 end
 
-function History.CanUndo()
-    return #s_Undo > 0
-end
-
-function History.CanRedo()
-    return #s_Redo > 0
-end
-
 function History.SetBusyCheck(check)
     s_IsBusy = check
 end

@@ -2,6 +2,7 @@ local Dev = require("Features/Development/Dev")
 local Catalog = require("Features/Development/Catalog")
 local Logger = require("Core/Logger")
 local Notify = require("Utils/Notify")
+local Math = require("Utils/Math")
 
 local Perks = {}
 
@@ -11,6 +12,7 @@ local function PointType(perk)
 end
 
 local function Buy(data, perk, force)
+    -- locked perks couldn't be bought even with force, the game only buys unlocked ones
     if force and not data:IsNewPerkUnlocked(perk.Type) then data:UnlockNewPerk(perk.Type) end
     return data:BuyNewPerk(perk.Type, force)
 end
@@ -38,6 +40,7 @@ function Perks.Remove(data, player, perk, refund)
     event.perkLevelSold = level
     player:QueueEvent(event)
 
+    -- selling always gives the points back, with force buy that handed out free points, so they get taken back
     if not refund then TakeRefund(data, perk) end
     return true
 end
@@ -83,7 +86,7 @@ local function Lower(data, player, perk, target, force)
 end
 
 local function Apply(data, player, perk, target, force)
-    target = math.max(0, math.min(perk.MaxLevel, target))
+    target = Math.Clamp(target, 0, perk.MaxLevel)
     local level = data:IsNewPerkBought(perk.Type)
     if target == level then return true, false end
 

@@ -61,6 +61,8 @@ end
 
 function Config:Load()
     local data = JsonHelper.ReadOptional(self.Path)
+    -- some mod managers skipped the empty Config folder and nothing saved,
+    -- so a file left in the EasyTrainer folder is copied into Config, and that folder is used when Config can't be written
     if type(data) ~= "table" then
         local root = self.Path:match("[^/\\]+$") or self.Path
         local old = root ~= self.Path and JsonHelper.ReadOptional(root) or nil

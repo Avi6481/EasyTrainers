@@ -1,6 +1,7 @@
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
+local Rows = require("View/Rows")
 local Dev = require("Features/Development/Dev")
 local Development = require("Features/Development/Development")
 local Snapshot = require("Features/Development/Snapshot")
@@ -22,10 +23,10 @@ local function SkillSlider(skill)
     local key = "development.skills." .. skill.Id:lower()
     local current = Snapshot.Skills[skill.Id] or 1
     local ref = s_Refs[skill.Id]
-    s_Values[skill.Id].Value = current
+    s_Values[skill.Id].Value = math.max(current, Skills.Wanted[skill.Id] or 0)
 
-    if Widgets.SliderInt(L(key .. ".label"), ref, 1, math.max(1, Snapshot.SkillMax[skill.Id] or 1), 1, "%d") and ref.Value > current then
-        Development.Queue(Skills.Raise, skill, ref.Value)
+    if Widgets.SliderInt(L(key .. ".label"), ref, 1, math.max(1, Snapshot.SkillMax[skill.Id] or 1), 1, "%d") then
+        Skills.Want(skill, ref.Value, current)
     end
     Widgets.Tip(L(key .. ".tip"))
     Widgets.Info(SkillInfo.Get, skill)
@@ -60,11 +61,9 @@ local function View()
         if Visible(skill) then SkillSlider(skill) end
     end
 
-    if Widgets.HoldButton(L("development.maxlevel.label")) then Development.Queue(Skills.MaxLevelAndStreetCred) end
-    Widgets.Tip(L("development.maxlevel.tip"))
-
-    if Widgets.HoldButton(L("development.maxskills.label")) then Development.Queue(Skills.MaxAll) end
-    Widgets.Tip(L("development.maxskills.tip"))
+    Rows.Button("development.raiseskills", Skills.RaiseWanted, true, Development.Queue)
+    Rows.Button("development.maxlevel", Skills.MaxLevelAndStreetCred, true, Development.Queue)
+    Rows.Button("development.maxskills", Skills.MaxAll, true, Development.Queue)
 
     RewardLinks()
 end

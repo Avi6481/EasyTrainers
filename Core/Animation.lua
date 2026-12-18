@@ -1,4 +1,7 @@
-local Animation = {}
+local Animation = {
+    Enabled = true,
+    Typewriter = true
+}
 
 local s_Delta = 0
 
@@ -17,10 +20,12 @@ function Animation.Clamp(value, minimum, maximum)
 end
 
 function Animation.Animate(current, target, speed, delta)
+    if not Animation.Enabled then return target end
     return current + ((target - current) * (1 - math.exp(-speed * delta)))
 end
 
 function Animation.SmoothDamp(current, target, velocity, smoothTime, delta)
+    if not Animation.Enabled then return target, 0 end
     if delta <= 0 then return current, velocity end
 
     smoothTime = math.max(0.0001, smoothTime)
@@ -82,6 +87,14 @@ end
 
 function Animation.TypewriterSet(writer, text)
     if text == writer.Current then return end
+    if not Animation.Typewriter then
+        writer.Current = text
+        writer.Displayed = text
+        writer.Index = #text
+        writer.Accumulator = 0
+        writer.Typing = false
+        return
+    end
 
     local shared = 0
     local limit = math.min(#writer.Displayed, #text)
@@ -101,6 +114,12 @@ end
 
 function Animation.TypewriterUpdate(writer, delta, charactersPerSecond)
     if not writer.Typing then return end
+    if not Animation.Typewriter then
+        writer.Displayed = writer.Current
+        writer.Index = #writer.Current
+        writer.Typing = false
+        return
+    end
 
     writer.Accumulator = writer.Accumulator + (charactersPerSecond * delta)
     while writer.Accumulator >= 1 and writer.Index < #writer.Current do

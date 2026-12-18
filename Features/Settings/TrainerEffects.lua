@@ -1,4 +1,5 @@
 local InputBlock = require("Core/InputBlock")
+local Safe = require("Core/Safe")
 local Notify = require("Utils/Notify")
 local StatModifiers = require("Utils/StatModifiers")
 local World = require("Features/World/World")
@@ -67,8 +68,8 @@ local function Spaced(name)
 end
 
 local function EnumName(enumType, value)
-    local ok, name = pcall(function() return EnumValueToString(enumType, EnumInt(value)) end)
-    if ok and type(name) == "string" and name ~= "" then return name end
+    local name = Safe.Call(function() return EnumValueToString(enumType, EnumInt(value)) end)
+    if type(name) == "string" and name ~= "" then return name end
     return tostring(value)
 end
 

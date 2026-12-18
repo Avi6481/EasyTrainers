@@ -86,16 +86,23 @@ function Lights.Reset(vehicle)
     end
 end
 
+local function Hash(vehicle)
+    local ok, hash = pcall(function() return vehicle:GetEntityID().hash end)
+    return ok and hash or nil
+end
+
+local function StopFading()
+    if not s_Fading then return end
+    pcall(Lights.Reset, s_Fading)
+    s_Fading = nil
+end
+
 function Lights.Update(vehicle, delta, now)
-    if not Lights.Fade then
-        if s_Fading then
-            Lights.Reset(s_Fading)
-            s_Fading = nil
-        end
-        return
-    end
+    if not Lights.Fade then return StopFading() end
     if not vehicle then return end
 
+    -- the fade moved to the new car and left the old one stuck on its last colour
+    if s_Fading and Hash(s_Fading) ~= Hash(vehicle) then StopFading() end
     s_Fading = vehicle
     s_Hue = (s_Hue + (Lights.FadeSpeed * delta)) % 1
     if now < s_NextFade then return end
@@ -106,5 +113,7 @@ end
 function Lights.Forget()
     s_Fading = nil
 end
+
+Lights.Shutdown = StopFading
 
 return Lights

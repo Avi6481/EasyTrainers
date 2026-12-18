@@ -3,6 +3,8 @@ local State = require("Core/State")
 local Draw = require("Core/Draw")
 local Style = require("Style/Style")
 local Scale = require("Style/Scale")
+local Impulse = require("Utils/Impulse")
+local Math = require("Utils/Math")
 local Notify = require("Utils/Notify")
 local Controls = require("Features/WorldEditor/Controls")
 local Entities = require("Features/WorldEditor/Entities")
@@ -60,10 +62,6 @@ local s_RightArmed = false
 local s_Pending = nil
 local s_NextCheck = 0
 
-local function IsController()
-    return State.Device.Device == State.Devices.Controller
-end
-
 local function Entry(target)
     return {
         Entity = target.Entity,
@@ -120,7 +118,7 @@ function ContextMenu.StartAttach(items)
     end
 
     s_Pending = pending
-    local controller = IsController()
+    local controller = State.IsController()
     local name = #pending == 1 and pending[1].Name or tip("notify.worldeditor.link.props", { count = #pending })
     local key = controller and "notify.worldeditor.attach.pick.controller" or "notify.worldeditor.attach.pick.keyboard"
     Notify.Info(tip(key, { name = name, key = Controls.Text("Context", controller) }))
@@ -197,13 +195,13 @@ local function FlyTo(target)
             z = (bounds.Min.z + bounds.Max.z) * 0.5
         }
         center = Grabbables.ToWorld(position, rotation, middle)
-        size = math.sqrt((bounds.Max.x - bounds.Min.x) ^ 2 + (bounds.Max.y - bounds.Min.y) ^ 2 + (bounds.Max.z - bounds.Min.z) ^ 2)
+        size = Math.Distance(bounds.Max, bounds.Min)
     end
     FreeCam.Focus(center, math.max(FOCUS_MIN, size * FOCUS_SCALE))
 end
 
 local function Ragdoll(target)
-    Safe(function() target.Entity:QueueEvent(CreateForceRagdollEvent(CName.new("EasyTrainer"))) end)
+    Impulse.Ragdoll(target.Entity)
 end
 
 local function AddToScene(target)
@@ -226,7 +224,7 @@ end
 
 local function Build()
     local items, divider = {}, false
-    local controller = IsController()
+    local controller = State.IsController()
     local target, subjects, pending = s_Target, s_Subjects, s_Pending
     local point = Layout.Target()
 
@@ -350,7 +348,7 @@ local function Open()
     s_LeftArmed = nil
     s_RightArmed = false
     Controls.Paused = true
-    State.PopupCursor = not IsController()
+    State.PopupCursor = not State.IsController()
 end
 
 local function Run(index)
@@ -443,11 +441,6 @@ function ContextMenu.Forget()
     s_Pending = nil
 end
 
-local function ShadowText(x, y, color, text, size)
-    Draw.Text(x + 1, y + 1, SHADOW_COLOR, text, size)
-    Draw.Text(x, y, color, text, size)
-end
-
 local function TextWidth(text, size)
     return (Draw.TextSize(text, size))
 end
@@ -511,16 +504,16 @@ function ContextMenu.Draw(width, height, size, lineHeight)
     local muted = Draw.ScaleAlpha(Style.TextDisabled, MUTED_ALPHA)
     local dividerColor = Draw.ScaleAlpha(Style.TextDisabled, DIVIDER_ALPHA)
     local rounding = Scale.S(ROUNDING)
+    local fill = Draw.ScaleAlpha(Style.BackgroundDark, PANEL_ALPHA)
 
-    Draw.RectFilled(x, y, panelWidth, panelHeight, Draw.ScaleAlpha(Style.BackgroundDark, PANEL_ALPHA), rounding)
-    Draw.LeftAccent(x, y, panelHeight, header and header.Color or Style.Accent, rounding, accent)
+    Draw.Card(x, y, panelWidth, panelHeight, rounding, fill, header and header.Color or Style.Accent, accent)
 
     local cursorY = y + padding
     if header then
-        ShadowText(left, cursorY, header.Color, header.Label, size)
-        if header.Note then ShadowText(right - header.NoteWidth, cursorY, muted, header.Note, size) end
+        Draw.ShadowText(left, cursorY, header.Color, header.Label, size, SHADOW_COLOR)
+        if header.Note then Draw.ShadowText(right - header.NoteWidth, cursorY, muted, header.Note, size, SHADOW_COLOR) end
         cursorY = cursorY + lineHeight + Scale.S(HEADER_GAP)
-        ShadowText(left, cursorY, Style.Text, Draw.FitText(header.Title, contentWidth, size), size)
+        Draw.ShadowText(left, cursorY, Style.Text, Draw.FitText(header.Title, contentWidth, size), size, SHADOW_COLOR)
         cursorY = cursorY + lineHeight
         local middle = cursorY + dividerHeight * 0.5
         Draw.Line(left, middle, right, middle, dividerColor, 1)
@@ -538,8 +531,8 @@ function ContextMenu.Draw(width, height, size, lineHeight)
             Draw.RectFilled(x + accent, cursorY, panelWidth - accent, rowHeight, Draw.ScaleAlpha(Style.Accent, HOVER_ALPHA), 0)
         end
         local labelWidth = contentWidth - (item.Key and Scale.S(KEY_GAP) + item.KeyWidth or 0)
-        ShadowText(left, cursorY + rowPadding, Style.Text, Draw.FitText(item.Label, labelWidth, size), size)
-        if item.Key then ShadowText(right - item.KeyWidth, cursorY + rowPadding, muted, item.Key, size) end
+        Draw.ShadowText(left, cursorY + rowPadding, Style.Text, Draw.FitText(item.Label, labelWidth, size), size, SHADOW_COLOR)
+        if item.Key then Draw.ShadowText(right - item.KeyWidth, cursorY + rowPadding, muted, item.Key, size, SHADOW_COLOR) end
         s_Rows[index] = { Top = cursorY, Bottom = cursorY + rowHeight }
         cursorY = cursorY + rowHeight
     end

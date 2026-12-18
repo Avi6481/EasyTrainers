@@ -6,19 +6,23 @@ local AutoFlip = {
 
 local DELAY = 1.5
 
-local s_FlippedAt = nil
+local s_Flipped = 0
 
-function AutoFlip.Update(vehicle, now)
+function AutoFlip.Reset()
+    s_Flipped = 0
+end
+
+function AutoFlip.Update(vehicle, delta, player)
     if not AutoFlip.Enabled or not vehicle or not vehicle:IsFlippedOver() then
-        s_FlippedAt = nil
+        s_Flipped = 0
         return
     end
 
-    s_FlippedAt = s_FlippedAt or now
-    if now - s_FlippedAt < DELAY then return end
+    s_Flipped = s_Flipped + delta
+    if s_Flipped < DELAY then return end
 
-    s_FlippedAt = nil
-    Upright.Flip(vehicle)
+    s_Flipped = 0
+    Upright.Flip(vehicle, player)
 end
 
 return AutoFlip
