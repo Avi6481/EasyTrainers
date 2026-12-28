@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -61,11 +62,18 @@ end
 local function AddRich(ops, x, y, width, text, tone, size)
     local lines, lineHeight = RichText.Layout(RichText.Parse(text), width, size)
     local strong = tone == "Dim" and "Dim" or "Strong"
+    local isRTL = Language.IsRTL()
 
     for index, line in ipairs(lines) do
         local lineY = y + ((index - 1) * lineHeight)
+        local offset = 0
+        if isRTL and #line > 0 then
+            local last = line[#line]
+            local lineWidth = last.X + Draw.TextSize(last.Text, size)
+            offset = math.max(0, width - lineWidth)
+        end
         for _, part in ipairs(line) do
-            AddText(ops, x + part.X, lineY, part.Text, part.Strong and strong or tone, size)
+            AddText(ops, x + offset + part.X, lineY, part.Text, part.Strong and strong or tone, size)
         end
     end
     return #lines * lineHeight
@@ -76,8 +84,9 @@ local BUILDERS = {}
 function BUILDERS.Eyebrow(ops, block, x, y, width, fontSize)
     local size = fontSize * InfoPanel.Style.EyebrowScale
     local text = Draw.FitText(tostring(block.Text):upper(), width, size)
-    local _, height = Draw.TextSize(text, size)
-    AddText(ops, x, y, text, "Strong", size)
+    local textWidth, height = Draw.TextSize(text, size)
+    local textX = Language.IsRTL() and (x + width - textWidth) or x
+    AddText(ops, textX, y, text, "Strong", size)
     return height
 end
 
@@ -93,8 +102,9 @@ end
 function BUILDERS.Heading(ops, block, x, y, width, fontSize)
     local size = fontSize * InfoPanel.Style.HeadingScale
     local text = Draw.FitText(tostring(block.Text):upper(), width, size)
-    local _, height = Draw.TextSize(text, size)
-    AddText(ops, x, y, text, block.Tone or "Soft", size)
+    local textWidth, height = Draw.TextSize(text, size)
+    local textX = Language.IsRTL() and (x + width - textWidth) or x
+    AddText(ops, textX, y, text, block.Tone or "Soft", size)
     return height
 end
 
@@ -109,6 +119,16 @@ function BUILDERS.Row(ops, block, x, y, width, fontSize)
     local labelWidth, height = Draw.TextSize(label, size)
     local valueWidth = Draw.TextSize(value, size)
     local tone = block.Tone or "Text"
+    local isRTL = Language.IsRTL()
+
+    if isRTL then
+        AddText(ops, x + width - labelWidth, y, label, "Dim", size)
+        if labelWidth + Scale.S(InfoPanel.Style.ItemGap) + valueWidth <= width then
+            AddText(ops, x, y, value, tone, size)
+            return height
+        end
+        return height + AddRich(ops, x, y + height, width, value, tone, size)
+    end
 
     AddText(ops, x, y, label, "Dim", size)
     if labelWidth + Scale.S(InfoPanel.Style.ItemGap) + valueWidth <= width then
@@ -123,15 +143,17 @@ function BUILDERS.Item(ops, block, x, y, width, fontSize)
     local size = fontSize * style.TextScale
     local tone = block.Tone or "Text"
     local indent = 0
+    local isRTL = Language.IsRTL()
 
     if block.Icon and block.Icon ~= "" then
         local iconSize = size * style.IconScale
         local iconWidth, iconHeight = Draw.TextSize(block.Icon, iconSize)
         local _, lineHeight = Draw.TextSize("Ag", size)
-        AddText(ops, x, y + ((lineHeight - iconHeight) * 0.5), block.Icon, block.IconTone or tone, iconSize)
+        local iconX = isRTL and (x + width - iconWidth) or x
+        AddText(ops, iconX, y + ((lineHeight - iconHeight) * 0.5), block.Icon, block.IconTone or tone, iconSize)
         indent = iconWidth + Scale.S(style.ItemGap)
     end
-    return AddRich(ops, x + indent, y, width - indent, block.Text, tone, size)
+    return AddRich(ops, isRTL and x or (x + indent), y, width - indent, block.Text, tone, size)
 end
 
 function BUILDERS.Entry(ops, block, x, y, width, fontSize)
@@ -139,6 +161,13 @@ function BUILDERS.Entry(ops, block, x, y, width, fontSize)
     local size = fontSize * style.TextScale
     local labelWidth = Draw.TextSize(block.LabelSample or block.Label, size)
     local indent = labelWidth + Scale.S(style.ItemGap)
+    local isRTL = Language.IsRTL()
+
+    if isRTL then
+        local actualWidth = Draw.TextSize(block.Label, size)
+        AddText(ops, x + width - actualWidth, y, block.Label, block.LabelTone or "Strong", size)
+        return AddRich(ops, x, y, width - indent, block.Text, block.Tone or "Text", size)
+    end
 
     AddText(ops, x, y, block.Label, block.LabelTone or "Strong", size)
     return AddRich(ops, x + indent, y, width - indent, block.Text, block.Tone or "Text", size)

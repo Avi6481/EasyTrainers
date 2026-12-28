@@ -1,6 +1,7 @@
 local Animation = require("Core/Animation")
 local ButtonIcons = require("Core/ButtonIcons")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -41,7 +42,8 @@ local function DrawHint(x, y, w, h)
 
     local size = HintSize()
     local width = ButtonIcons.Width(s_Hint, size)
-    local left = x + w - Scale.S(Layout.Padding) - s_HintInset - width
+    local padding = Scale.S(Layout.Padding)
+    local left = Language.IsRTL() and (x + padding + s_HintInset) or (x + w - padding - s_HintInset - width)
     ButtonIcons.Draw(s_Hint, left, y + (h * 0.5), size, s_HintAlpha)
 end
 
@@ -98,7 +100,11 @@ function Highlight.DrawHighlight()
 
     Draw.RectFilled(content.X, s_Y, content.Width, height, HighlightStyle.Fill, rounding)
     if HighlightStyle.ShowAccent then
-        Draw.LeftAccent(content.X, s_Y, height, Style.Accent, rounding, Scale.S(HighlightStyle.AccentWidth))
+        if Language.IsRTL() then
+            Draw.RightAccent(content.X + content.Width, s_Y, height, Style.Accent, rounding, Scale.S(HighlightStyle.AccentWidth))
+        else
+            Draw.LeftAccent(content.X, s_Y, height, Style.Accent, rounding, Scale.S(HighlightStyle.AccentWidth))
+        end
     end
     if HighlightStyle.BorderSize > 0 then
         Draw.Rect(content.X, s_Y, content.Width, height, HighlightStyle.Border, rounding, 0, HighlightStyle.BorderSize)

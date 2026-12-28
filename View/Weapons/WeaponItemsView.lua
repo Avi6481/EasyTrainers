@@ -1,3 +1,4 @@
+local Language = require("Core/Language")
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
@@ -296,8 +297,9 @@ local function TypePage(name)
     local page = s_TypePages[name]
     if page then return page end
 
-    page = NewPage(name, name, function() return Catalog.ByType[name] or {} end)
-    page.Tip = tip("weapons.items.types.row", { type = name })
+    local display = Language.TranslateCategory(name)
+    page = NewPage(display, display, function() return Catalog.ByType[name] or {} end)
+    page.Tip = tip("weapons.items.types.row", { type = display })
     s_TypePages[name] = page
     return page
 end
@@ -309,7 +311,7 @@ local function TypesView()
     for _, name in ipairs(Catalog.Types) do
         local page = TypePage(name)
         page.Badge = page.Badge or tostring(#(Catalog.ByType[name] or {}))
-        Widgets.SubmenuButton(name, page.Menu, page.Badge)
+        Widgets.SubmenuButton(Language.TranslateCategory(name), page.Menu, page.Badge)
         Widgets.Tip(page.Tip)
     end
     if #Catalog.Types == 0 then Rows.Empty("weapons.items.none") end

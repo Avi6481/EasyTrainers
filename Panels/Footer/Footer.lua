@@ -1,6 +1,7 @@
 local Draw = require("Core/Draw")
 local Icons = require("Core/Icons")
 local Input = require("Core/Input")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -78,17 +79,35 @@ function Footer.Draw()
 
     Draw.Line(menu.X, y, menu.X + menu.Width, y, Style.Border, 1)
 
-    local leftX = menu.X + padding
+    local isRTL = Language.IsRTL()
+    local gripSpace = ResizeStyle.Enabled and Scale.S(ResizeStyle.Size) or 0
 
-    if FooterStyle.ShowDevice then
-        local icon = DeviceIcon()
-        local iconWidth = Draw.TextSize(icon, fontSize)
-        Draw.Text(leftX, textY, Style.TextDisabled, icon, fontSize)
-        leftX = leftX + iconWidth + Scale.S(FooterStyle.IconSpacing)
-    end
+    if isRTL then
+        local rightX = menu.X + menu.Width - padding - gripSpace
+        if FooterStyle.ShowVersion and FooterStyle.Version ~= "" then
+            local verWidth = Draw.TextSize(FooterStyle.Version, fontSize)
+            rightX = rightX - verWidth
+            Draw.Text(rightX, textY, Style.TextDisabled, FooterStyle.Version, fontSize)
+            rightX = rightX - Scale.S(FooterStyle.IconSpacing)
+        end
+        if FooterStyle.ShowDevice then
+            local icon = DeviceIcon()
+            local iconWidth = Draw.TextSize(icon, fontSize)
+            Draw.Text(rightX - iconWidth, textY, Style.TextDisabled, icon, fontSize)
+        end
+    else
+        local leftX = menu.X + padding
 
-    if FooterStyle.ShowVersion and FooterStyle.Version ~= "" then
-        Draw.Text(leftX, textY, Style.TextDisabled, FooterStyle.Version, fontSize)
+        if FooterStyle.ShowDevice then
+            local icon = DeviceIcon()
+            local iconWidth = Draw.TextSize(icon, fontSize)
+            Draw.Text(leftX, textY, Style.TextDisabled, icon, fontSize)
+            leftX = leftX + iconWidth + Scale.S(FooterStyle.IconSpacing)
+        end
+
+        if FooterStyle.ShowVersion and FooterStyle.Version ~= "" then
+            Draw.Text(leftX, textY, Style.TextDisabled, FooterStyle.Version, fontSize)
+        end
     end
 
     if FooterStyle.ShowArrows then
@@ -99,9 +118,12 @@ function Footer.Draw()
     if not FooterStyle.ShowCount then return end
 
     local count = string.format("%d / %d", s_Current, s_Total)
-    local gripSpace = ResizeStyle.Enabled and Scale.S(ResizeStyle.Size) or 0
-    local countWidth = Draw.TextSize(count, fontSize)
-    Draw.Text(menu.X + menu.Width - padding - countWidth - gripSpace, textY, Style.TextDisabled, count, fontSize)
+    if isRTL then
+        Draw.Text(menu.X + padding, textY, Style.TextDisabled, count, fontSize)
+    else
+        local countWidth = Draw.TextSize(count, fontSize)
+        Draw.Text(menu.X + menu.Width - padding - countWidth - gripSpace, textY, Style.TextDisabled, count, fontSize)
+    end
 end
 
 return Footer

@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -43,7 +44,8 @@ function SubmenuBar.Draw()
     if s_Height > fontSize then
         local textY = y + ((s_Height - fontSize) * 0.5)
         local text = Draw.FitText(s_Writer.Displayed, menu.Width - (padding * 2), fontSize)
-        Draw.Text(menu.X + padding, textY, Style.TextDisabled, text, fontSize)
+        local textX = Language.IsRTL() and (menu.X + menu.Width - padding - Draw.TextSize(text, fontSize)) or (menu.X + padding)
+        Draw.Text(textX, textY, Style.TextDisabled, text, fontSize)
     end
 
     Draw.Line(menu.X, y + s_Height, menu.X + menu.Width, y + s_Height, Style.Border, 1)

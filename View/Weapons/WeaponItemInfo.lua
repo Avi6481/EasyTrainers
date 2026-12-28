@@ -1,3 +1,4 @@
+local Language = require("Core/Language")
 local Doc = require("View/Doc")
 local Arsenal = require("Features/Weapons/Arsenal")
 local Catalog = require("Features/Weapons/Catalog")
@@ -41,10 +42,10 @@ local function Stats(doc, stats)
 end
 
 local function Build(weapon, owned, stats)
-    local doc = Doc.New(weapon.Iconic and L("weapons.items.info.iconic") or weapon.Tier, weapon.Name)
+    local doc = Doc.New(weapon.Iconic and L("weapons.items.info.iconic") or Language.TranslateCategory(weapon.Tier), weapon.Name)
 
-    Row(doc, "type", weapon.Type)
-    Row(doc, "tier", weapon.Tier)
+    Row(doc, "type", Language.TranslateCategory(weapon.Type))
+    Row(doc, "tier", Language.TranslateCategory(weapon.Tier))
     Row(doc, "class", ClassName(weapon))
     Row(doc, "manufacturer", weapon.Manufacturer)
     Row(doc, "wall", L(weapon.Wall and "weapons.items.info.yes" or "weapons.items.info.no"), weapon.Wall and "Text" or "Soft")

@@ -1,4 +1,5 @@
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
@@ -14,7 +15,7 @@ Break.Align = {
 }
 
 function Break.Draw(text, align)
-    align = align or Break.Align.Left
+    align = align or (Language.IsRTL() and Break.Align.Right or Break.Align.Left)
 
     local index = Navigation.NextBreak()
     local content = Navigation.Content()

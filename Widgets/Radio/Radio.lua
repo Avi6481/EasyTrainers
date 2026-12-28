@@ -1,6 +1,7 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
 local Icons = require("Core/Icons")
+local Language = require("Core/Language")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
@@ -41,8 +42,8 @@ function Radio.Draw(label, ref, value)
 
     if on < 0.01 then return changed end
 
-    local rowRight = data.X + data.Width - Scale.S(Layout.Padding)
-    local columnCenter = rowRight - (Toggle.ControlWidth() * 0.5)
+    local padding = Scale.S(Layout.Padding)
+    local columnCenter = Language.IsRTL() and (data.X + padding + (Toggle.ControlWidth() * 0.5)) or (data.X + data.Width - padding - (Toggle.ControlWidth() * 0.5))
     local centerY = data.Y + (data.Height * 0.5)
 
     local icon = Icons.Get("Check")

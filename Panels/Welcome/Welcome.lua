@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local Session = require("Core/Session")
 local State = require("Core/State")
 local Style = require("Style/Style")
@@ -86,8 +87,10 @@ local function DrawBox(content, x, y, width, height, titleSize, textSize, titleH
 
     Draw.Card(x, y, width, height, rounding, Style.BackgroundLight, Style.Accent, Scale.S(STYLE.AccentWidth), Style.Shadow, Style.Border, 3)
 
+    local isRTL = Language.IsRTL()
     local cursor = y + padding
-    Draw.Text(x + padding, cursor, Style.Text, content.Title, titleSize)
+    local titleX = isRTL and (x + width - padding - Draw.TextSize(content.Title, titleSize)) or (x + padding)
+    Draw.Text(titleX, cursor, Style.Text, content.Title, titleSize)
     cursor = cursor + titleHeight + Scale.S(10)
 
     Draw.TextWrapped(x + padding, cursor, inner, Style.TextSoft, content.Intro, textSize)
@@ -95,8 +98,14 @@ local function DrawBox(content, x, y, width, height, titleSize, textSize, titleH
 
     for _, row in ipairs(content.Rows) do
         local keysWidth = Draw.TextSize(row.Keys, textSize)
-        Draw.Text(x + padding, cursor, Style.TextSoft, row.Label, textSize)
-        Draw.Text(x + width - padding - keysWidth, cursor, Style.Accent, row.Keys, textSize)
+        if isRTL then
+            local labelWidth = Draw.TextSize(row.Label, textSize)
+            Draw.Text(x + width - padding - labelWidth, cursor, Style.TextSoft, row.Label, textSize)
+            Draw.Text(x + padding, cursor, Style.Accent, row.Keys, textSize)
+        else
+            Draw.Text(x + padding, cursor, Style.TextSoft, row.Label, textSize)
+            Draw.Text(x + width - padding - keysWidth, cursor, Style.Accent, row.Keys, textSize)
+        end
         cursor = cursor + rowHeight + Scale.S(STYLE.RowGap)
     end
 

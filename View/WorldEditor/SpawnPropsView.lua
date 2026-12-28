@@ -1,3 +1,4 @@
+local Language = require("Core/Language")
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
@@ -106,14 +107,14 @@ end
 
 local function CategoryMenu(category)
     if not s_CategoryMenus[category.Name] then
-        s_CategoryMenus[category.Name] = Submenu.Create(category.Name, function() CategoryView(category) end)
+        s_CategoryMenus[category.Name] = Submenu.Create(Language.TranslateCategory(category.Name), function() CategoryView(category) end)
     end
     return s_CategoryMenus[category.Name]
 end
 
 local function ClassMenu(class)
     if not s_ClassMenus[class.Name] then
-        s_ClassMenus[class.Name] = Submenu.Create(class.Name, function() PropList(class.Vehicles) end)
+        s_ClassMenus[class.Name] = Submenu.Create(Language.TranslateCategory(class.Name), function() PropList(class.Vehicles) end)
     end
     return s_ClassMenus[class.Name]
 end
@@ -125,7 +126,7 @@ local function VehiclesView()
         return
     end
     for _, class in ipairs(VehicleCatalog.GetClasses()) do
-        Widgets.SubmenuButton(class.Name, ClassMenu(class), Text.Count(#class.Vehicles))
+        Widgets.SubmenuButton(Language.TranslateCategory(class.Name), ClassMenu(class), Text.Count(#class.Vehicles))
         CountTip(#class.Vehicles)
     end
 end
@@ -166,7 +167,7 @@ local function View()
 
     Widgets.Break(tip("worldeditor.spawn.categories", { count = PropCatalog.Count() }))
     for _, category in ipairs(PropCatalog.GetCategories()) do
-        Widgets.SubmenuButton(category.Name, CategoryMenu(category), Text.Count(category.Count))
+        Widgets.SubmenuButton(Language.TranslateCategory(category.Name), CategoryMenu(category), Text.Count(category.Count))
         CountTip(category.Count)
     end
 end

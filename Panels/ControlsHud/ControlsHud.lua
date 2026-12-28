@@ -1,6 +1,7 @@
 local ButtonIcons = require("Core/ButtonIcons")
 local Draw = require("Core/Draw")
 local Input = require("Core/Input")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Scale = require("Style/Scale")
@@ -87,10 +88,27 @@ local function CurrentSizes()
     }
 end
 
+local LABEL_AR = {
+    Move = "تحرك",
+    Select = "اختيار",
+    Back = "رجوع",
+    Mouse = "ماوس",
+    Close = "إغلاق",
+    Cursor = "مؤشر",
+    ["Hide Cursor"] = "إخفاء المؤشر",
+    Bind = "تعيين"
+}
+
+local function DisplayLabel(label)
+    if Language.IsRTL() then return LABEL_AR[label] or label end
+    return label
+end
+
 local function MeasureControl(control, sizes)
-    local item = { Item = control }
+    local label = DisplayLabel(control.Label)
+    local item = { Item = control, Label = label }
     item.KeyWidth = ButtonIcons.Width(control.Key, sizes.Key, true)
-    item.LabelWidth, item.LabelHeight = Draw.TextSize(control.Label, sizes.Label)
+    item.LabelWidth, item.LabelHeight = Draw.TextSize(label, sizes.Label)
     item.Width = item.KeyWidth + sizes.KeySpacing + item.LabelWidth
     return item
 end
@@ -134,11 +152,17 @@ local function DrawItems(x, y, width, height)
     local cursor = x + ((width - total) * 0.5)
     local centerY = y + (height * 0.5)
 
+    local isRTL = Language.IsRTL()
     for _, item in ipairs(items) do
-        ButtonIcons.Draw(item.Item.Key, cursor, centerY, sizes.Key, 1, true)
+        if isRTL then
+            Draw.Text(cursor, centerY - (item.LabelHeight * 0.5), Style.TextDisabled, item.Label, sizes.Label)
+            ButtonIcons.Draw(item.Item.Key, cursor + item.LabelWidth + sizes.KeySpacing, centerY, sizes.Key, 1, true)
+        else
+            ButtonIcons.Draw(item.Item.Key, cursor, centerY, sizes.Key, 1, true)
 
-        local labelX = cursor + item.KeyWidth + sizes.KeySpacing
-        Draw.Text(labelX, centerY - (item.LabelHeight * 0.5), Style.TextDisabled, item.Item.Label, sizes.Label)
+            local labelX = cursor + item.KeyWidth + sizes.KeySpacing
+            Draw.Text(labelX, centerY - (item.LabelHeight * 0.5), Style.TextDisabled, item.Label, sizes.Label)
+        end
 
         cursor = cursor + item.Width + sizes.ItemSpacing
     end

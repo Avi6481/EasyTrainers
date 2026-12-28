@@ -1,3 +1,4 @@
+local Language = require("Core/Language")
 local Doc = require("View/Doc")
 local Garage = require("Features/Vehicles/Garage")
 
@@ -10,8 +11,8 @@ local s_Docs = setmetatable({}, { __mode = "k" })
 local function Build(vehicle, unlocked)
     local doc = Doc.New(vehicle.Manufacturer, vehicle.Name)
 
-    Row(doc, "class", vehicle.Class)
-    Row(doc, "affiliation", vehicle.Faction)
+    Row(doc, "class", Language.TranslateCategory(vehicle.Class))
+    Row(doc, "affiliation", Language.TranslateCategory(vehicle.Faction))
     Row(doc, "year", vehicle.Year)
     Row(doc, "horsepower", vehicle.Horsepower and string.format("%d", vehicle.Horsepower))
     Row(doc, "mass", vehicle.Mass and string.format("%d kg", vehicle.Mass))
