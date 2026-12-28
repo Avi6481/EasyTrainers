@@ -1,6 +1,7 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
 local Icons = require("Core/Icons")
+local Language = require("Core/Language")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
@@ -20,7 +21,8 @@ local ICON_SCALE = 0.62
 
 local function Printable(character)
     local byte = character:byte(1)
-    return byte >= 32 and byte < 127
+    if not byte then return false end
+    return #character > 1 or (byte >= 32 and byte < 127)
 end
 
 function InputText.Draw(label, ref, maxLength, placeholder, filter)
@@ -59,33 +61,52 @@ function InputText.Draw(label, ref, maxLength, placeholder, filter)
     local padding = Scale.S(Layout.Padding)
     local valueSize = Scale.FontSize() * SliderStyle.ValueScale
     local controlWidth = Toggle.ControlWidth()
-    local rowRight = data.X + data.Width - padding
-    local columnCenter = rowRight - (controlWidth * 0.5)
-    local valueRight = rowRight - controlWidth - Scale.S(SliderStyle.ValueGap)
+    local isRTL = Language.IsRTL()
     local centerY = data.Y + (data.Height * 0.5)
 
     local empty = value == ""
     local shown = Draw.FitText(empty and placeholder or value, data.Width * MAX_VALUE_SHARE, valueSize)
     local textWidth, textHeight = Draw.TextSize(shown, valueSize)
-    local valueX = valueRight - textWidth
-    local editX = data.X + (data.Width * EDIT_START)
-
     local gap = Scale.S(SliderStyle.ValueGap)
-    local left = editing and editX or valueX
-    local labelRight = left - gap
-    if data.Selected then
-        local hint = editing and "Enter" or Highlight.SelectHint()
-        Highlight.SetHint(hint, rowRight - left + gap)
-        labelRight = labelRight - Highlight.HintWidth(hint) - gap
+
+    local rowLeft = data.X + padding
+    local rowRight = data.X + data.Width - padding
+    local columnCenter, valueX, editX, editWidth, labelLimit
+
+    if isRTL then
+        columnCenter = rowLeft + (controlWidth * 0.5)
+        valueX = rowLeft + controlWidth + gap
+        editX = rowLeft
+        editWidth = data.Width * (1 - EDIT_START) - padding
+        local rightEdge = editing and (editX + editWidth) or (valueX + textWidth)
+        labelLimit = rightEdge + gap
+        if data.Selected then
+            local hint = editing and "Enter" or Highlight.SelectHint()
+            Highlight.SetHint(hint, rightEdge - rowLeft + gap)
+            labelLimit = labelLimit + Highlight.HintWidth(hint) + gap
+        end
+    else
+        columnCenter = rowRight - (controlWidth * 0.5)
+        local valueRight = rowRight - controlWidth - gap
+        valueX = valueRight - textWidth
+        editX = data.X + (data.Width * EDIT_START)
+        editWidth = rowRight - editX
+        local left = editing and editX or valueX
+        labelLimit = left - gap
+        if data.Selected then
+            local hint = editing and "Enter" or Highlight.SelectHint()
+            Highlight.SetHint(hint, rowRight - left + gap)
+            labelLimit = labelLimit - Highlight.HintWidth(hint) - gap
+        end
     end
 
     if not data.Visible then return changed end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, label, nil, labelRight)
+    Row.DrawLabel(data, state, label, nil, labelLimit)
 
     if editing then
-        TextField.DrawBox(editX, centerY, rowRight - editX, valueSize, placeholder)
+        TextField.DrawBox(editX, centerY, editWidth, valueSize, placeholder)
         return changed
     end
 

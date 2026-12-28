@@ -1,4 +1,5 @@
 local Group = require("Core/Group")
+local Language = require("Core/Language")
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
@@ -160,10 +161,11 @@ local function GroupView(mode, field)
         group.Keys = group.Keys or {}
         group.Keys[mode] = group.Keys[mode] or (mode .. ":" .. field .. ":" .. group.Name)
         local key = group.Keys[mode]
-        local menu = s_Menus[key] or Store(key, group.Name, function()
+        local display = Language.TranslateCategory(group.Name)
+        local menu = s_Menus[key] or Store(key, display, function()
             ListView(mode, field .. ":" .. group.Name, function(vehicle) return vehicle[field] == group.Name end)
         end)
-        Widgets.SubmenuButton(group.Name, menu, group.Badge)
+        Widgets.SubmenuButton(display, menu, group.Badge)
         Widgets.Tip(L("vehicles.groups.tip"))
     end
 end
@@ -195,13 +197,13 @@ local function Affiliations()
     if s_AffiliationItems then return s_AffiliationItems end
 
     s_AffiliationItems = {}
-    for index, group in ipairs(Groups("Faction")) do s_AffiliationItems[index] = { Label = group.Name, Tip = "" } end
+    for index, group in ipairs(Groups("Faction")) do s_AffiliationItems[index] = { Label = Language.TranslateCategory(group.Name), Value = group.Name, Tip = "" } end
     return s_AffiliationItems
 end
 
 local function SelectedAffiliation()
     local item = Affiliations()[s_Affiliation.Index]
-    return item and item.Label
+    return item and (item.Value or item.Label)
 end
 
 local function FleetButton(key, predicate, enable)

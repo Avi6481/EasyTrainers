@@ -1,3 +1,4 @@
+local Language = require("Core/Language")
 local Ref = require("Core/Ref")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
@@ -49,11 +50,20 @@ local function Matches()
         s_MatchedPins = MapPins.All
         s_MatchedLocations = #Locations.All
 
+        local isRTL = Language.IsRTL()
         for _, pin in ipairs(MapPins.All) do
-            if Widgets.SearchMatch(pin.Search, query) then table.insert(s_Matches, pin) end
+            local matched = Widgets.SearchMatch(pin.Search, query)
+            if not matched and isRTL then
+                matched = Widgets.SearchMatch(Language.TranslateTeleportTerm(pin.Name) .. " " .. Language.TranslateTeleportTerm(pin.District or ""), query)
+            end
+            if matched then table.insert(s_Matches, pin) end
         end
         for _, location in ipairs(Locations.All) do
-            if Widgets.SearchMatch(location.Search, query) then table.insert(s_Matches, location) end
+            local matched = Widgets.SearchMatch(location.Search, query)
+            if not matched and isRTL then
+                matched = Widgets.SearchMatch(Language.TranslateTeleportTerm(location.Name) .. " " .. Language.TranslateTeleportTerm(location.District or ""), query)
+            end
+            if matched then table.insert(s_Matches, location) end
         end
     end
     return Teleports.List(s_Matches)

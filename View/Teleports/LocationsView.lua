@@ -1,3 +1,4 @@
+local Language = require("Core/Language")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local Text = require("Utils/Text")
@@ -14,18 +15,18 @@ local s_Badges = setmetatable({}, { __mode = "k" })
 local function Info(location)
     if location.Doc then return location.Doc end
 
-    location.Doc = Doc.New(location.Category, location.Name)
-    table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.district"), Value = location.District })
-    table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.area"), Value = location.Area })
+    location.Doc = Doc.New(Language.TranslateTeleportTerm(location.Category), Language.TranslateTeleportTerm(location.Name))
+    table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.district"), Value = Language.TranslateTeleportTerm(location.District) })
+    table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.area"), Value = Language.TranslateTeleportTerm(location.Area) })
     if location.Place then
-        table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.place"), Value = location.Place })
+        table.insert(location.Doc, { Kind = "Row", Label = L("teleports.info.place"), Value = Language.TranslateTeleportTerm(location.Place) })
     end
     Doc.Text(location.Doc, tip("teleports.info.by", { creator = location.Creator }), "Soft")
     return location.Doc
 end
 
 function LocationsView.Row(location, fallback)
-    if Widgets.ValueRow(location.Name, MapPinsView.Value(location, fallback), true) then Teleports.To(location) end
+    if Widgets.ValueRow(Language.TranslateTeleportTerm(location.Name), MapPinsView.Value(location, Language.TranslateTeleportTerm(fallback)), true) then Teleports.To(location) end
     Widgets.Tip(L("teleports.pin.tip"))
     MapPinsView.Info(Info, location)
 end
@@ -48,7 +49,7 @@ local function CategoryMenu(category)
     local menu = s_Menus[key]
     if menu then return menu end
 
-    menu = Submenu.Create(category.Name, function() CategoryView(category) end)
+    menu = Submenu.Create(Language.TranslateTeleportTerm(category.Name), function() CategoryView(category) end)
     s_Menus[key] = menu
     return menu
 end
@@ -73,7 +74,7 @@ function LocationsView.Creators()
             for _, category in ipairs(creator.Categories) do
                 local count = Count(category)
                 if count > 0 then
-                    Widgets.SubmenuButton(category.Name, CategoryMenu(category), Text.Badge(s_Badges, category, count))
+                    Widgets.SubmenuButton(Language.TranslateTeleportTerm(category.Name), CategoryMenu(category), Text.Badge(s_Badges, category, count))
                 end
             end
         end

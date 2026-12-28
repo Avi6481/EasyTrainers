@@ -1,6 +1,7 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
 local Input = require("Core/Input")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -173,10 +174,12 @@ local function ChannelRow(label, owner, key, channel)
     local state = Row.Animate(data)
 
     local padding = Scale.S(Layout.Padding)
+    local isRTL = Language.IsRTL()
+    local rowLeft = data.X + padding
     local rowRight = data.X + data.Width - padding
     local trackWidth = Scale.S(style.TrackWidth)
     local trackHeight = Scale.S(style.TrackHeight)
-    local trackX = rowRight - trackWidth
+    local trackX = isRTL and rowLeft or (rowRight - trackWidth)
     local radius = trackHeight * 0.5
     local centerY = data.Y + (data.Height * 0.5)
 
@@ -192,7 +195,8 @@ local function ChannelRow(label, owner, key, channel)
     end
 
     local mouseX = Input.MousePos()
-    if State.Menu.Cursor and data.Hovered and Input.MousePressed(Input.Mouse.Left) and mouseX >= trackX - Scale.S(style.ThumbRadius) then
+    local inTrack = isRTL and (mouseX <= trackX + trackWidth + Scale.S(style.ThumbRadius)) or (mouseX >= trackX - Scale.S(style.ThumbRadius))
+    if State.Menu.Cursor and data.Hovered and Input.MousePressed(Input.Mouse.Left) and inTrack then
         s_DragId = data.Id
     end
 
@@ -219,14 +223,18 @@ local function ChannelRow(label, owner, key, channel)
     local valueSize = Scale.FontSize() * slider.ValueScale
     local gap = Scale.S(slider.ValueGap)
     local textWidth, textHeight = Draw.TextSize(text, valueSize)
-    local textX = trackX - gap - textWidth
+    local textX = isRTL and (trackX + trackWidth + gap) or (trackX - gap - textWidth)
+    local labelLimit = isRTL and (textX + textWidth + gap) or (textX - gap)
 
-    if data.Selected then Highlight.SetHint(AdjustHint(), rowRight - textX + gap) end
+    if data.Selected then
+        local hintSpan = isRTL and (textX + textWidth - rowLeft + gap) or (rowRight - textX + gap)
+        Highlight.SetHint(AdjustHint(), hintSpan)
+    end
 
     if not data.Visible then return changed end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, label)
+    Row.DrawLabel(data, state, label, nil, labelLimit)
 
     local active = math.max(state.Select, state.Hover)
     local textColor = Animation.LerpColor(Style.TextSoft, Style.Text, active)
@@ -278,15 +286,19 @@ end
 
 local function PresetRow()
     local style = ColorPicker.Style
-    local data = Widget.Begin("Quick Colors")
+    local isRTL = Language.IsRTL()
+    local label = isRTL and "ألوان سريعة" or "Quick Colors"
+    local data = Widget.Begin(label)
     local state = Row.Animate(data)
 
     local count = #PRESETS
     local padding = Scale.S(Layout.Padding)
+    local rowLeft = data.X + padding
     local rowRight = data.X + data.Width - padding
     local size = Scale.S(style.PresetSize)
     local gap = Scale.S(style.PresetGap)
-    local startX = rowRight - ((count * size) + ((count - 1) * gap))
+    local totalWidth = (count * size) + ((count - 1) * gap)
+    local startX = isRTL and rowLeft or (rowRight - totalWidth)
     local centerY = data.Y + (data.Height * 0.5)
 
     local adjust = data.Selected and Navigation.State.Adjust or 0
@@ -303,12 +315,13 @@ local function PresetRow()
         ApplyPreset(s_Editor.Preset)
     end
 
-    if data.Selected then Highlight.SetHint(Highlight.SelectHint(), rowRight - startX + gap) end
+    local labelLimit = isRTL and (startX + totalWidth + gap) or (startX - gap)
+    if data.Selected then Highlight.SetHint(Highlight.SelectHint(), totalWidth + gap) end
 
     if not data.Visible then return end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, "Quick Colors")
+    Row.DrawLabel(data, state, label, nil, labelLimit)
 
     local rounding = Scale.S(style.SwatchRounding)
     local top = centerY - (size * 0.5)
@@ -329,15 +342,16 @@ local function EditorView()
 
     PreviewRow()
 
-    local changed = ChannelRow("Hue", s_Editor, "Hue", CHANNEL.Hue)
-    changed = ChannelRow("Saturation", s_Editor, "Saturation", CHANNEL.Saturation) or changed
-    changed = ChannelRow("Brightness", s_Editor, "Brightness", CHANNEL.Brightness) or changed
+    local isRTL = Language.IsRTL()
+    local changed = ChannelRow(isRTL and "تدرج اللون" or "Hue", s_Editor, "Hue", CHANNEL.Hue)
+    changed = ChannelRow(isRTL and "التشبع" or "Saturation", s_Editor, "Saturation", CHANNEL.Saturation) or changed
+    changed = ChannelRow(isRTL and "السطوع" or "Brightness", s_Editor, "Brightness", CHANNEL.Brightness) or changed
     if changed then ApplyHsv() end
 
-    if s_Editor.Alpha and ChannelRow("Opacity", s_Editor.Target, "A", CHANNEL.Opacity) then Changed() end
+    if s_Editor.Alpha and ChannelRow(isRTL and "الشفافية" or "Opacity", s_Editor.Target, "A", CHANNEL.Opacity) then Changed() end
 
     local hex = { Value = ColorPicker.ToHex(s_Editor.Target, s_Editor.Alpha) }
-    if InputText.Draw("Hex", hex, s_Editor.Alpha and 9 or 7) then
+    if InputText.Draw(isRTL and "رمز اللون (Hex)" or "Hex", hex, s_Editor.Alpha and 9 or 7) then
         local parsed = Copy(s_Editor.Target)
         if Colors.FromHex(hex.Value, parsed) then
             if not s_Editor.Alpha then parsed.A = s_Editor.Target.A end
@@ -350,7 +364,7 @@ local function EditorView()
     Break.Draw("", "Left")
     PresetRow()
 
-    if Button.Draw("Revert") then
+    if Button.Draw(isRTL and "تراجع" or "Revert") then
         Assign(s_Editor.Target, s_Editor.Original)
         SyncHsv()
         Changed()
@@ -389,21 +403,31 @@ function ColorPicker.Draw(label, color, alpha, onChange)
     local controlWidth = Toggle.ControlWidth()
     local padding = Scale.S(Layout.Padding)
     local valueSize = Scale.FontSize() * slider.ValueScale
-    local rowRight = data.X + data.Width - padding
-    local columnCenter = rowRight - (controlWidth * 0.5)
-    local valueRight = rowRight - controlWidth - Scale.S(slider.ValueGap)
     local centerY = data.Y + (data.Height * 0.5)
-
     local hex = ColorPicker.ToHex(color, alpha)
     local textWidth, textHeight = Draw.TextSize(hex, valueSize)
-    local valueX = valueRight - textWidth
+    local isRTL = Language.IsRTL()
 
-    if data.Selected then Highlight.SetHint(Highlight.SelectHint(), rowRight - valueX + Scale.S(slider.ValueGap)) end
+    local columnCenter, valueX, labelLimit
+    if isRTL then
+        local rowLeft = data.X + padding
+        columnCenter = rowLeft + (controlWidth * 0.5)
+        valueX = rowLeft + controlWidth + Scale.S(slider.ValueGap)
+        labelLimit = valueX + textWidth + Scale.S(slider.ValueGap)
+    else
+        local rowRight = data.X + data.Width - padding
+        columnCenter = rowRight - (controlWidth * 0.5)
+        local valueRight = rowRight - controlWidth - Scale.S(slider.ValueGap)
+        valueX = valueRight - textWidth
+        labelLimit = valueX - Scale.S(slider.ValueGap)
+    end
+
+    if data.Selected then Highlight.SetHint(Highlight.SelectHint(), controlWidth + Scale.S(slider.ValueGap) + textWidth + Scale.S(slider.ValueGap)) end
 
     if not data.Visible then return changed end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, label)
+    Row.DrawLabel(data, state, label, nil, labelLimit)
 
     local active = math.max(state.Select, state.Hover)
     local textColor = Animation.LerpColor(Style.TextSoft, Style.Text, active)

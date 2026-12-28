@@ -1,4 +1,5 @@
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -14,11 +15,20 @@ function Header.Draw()
     local fontSize = Scale.FontSize()
     local textY = menu.Y + ((headerHeight - fontSize) * 0.5)
 
-    Draw.Text(menu.X + padding, textY, Style.Text, HeaderStyle.Title, fontSize)
+    if Language.IsRTL() then
+        local titleWidth = Draw.TextSize(HeaderStyle.Title, fontSize)
+        Draw.Text(menu.X + menu.Width - padding - titleWidth, textY, Style.Text, HeaderStyle.Title, fontSize)
 
-    if HeaderStyle.ShowSubtitle and HeaderStyle.Subtitle ~= "" then
-        local subtitleWidth = Draw.TextSize(HeaderStyle.Subtitle, fontSize)
-        Draw.Text(menu.X + menu.Width - padding - subtitleWidth, textY, Style.TextDisabled, HeaderStyle.Subtitle, fontSize)
+        if HeaderStyle.ShowSubtitle and HeaderStyle.Subtitle ~= "" then
+            Draw.Text(menu.X + padding, textY, Style.TextDisabled, HeaderStyle.Subtitle, fontSize)
+        end
+    else
+        Draw.Text(menu.X + padding, textY, Style.Text, HeaderStyle.Title, fontSize)
+
+        if HeaderStyle.ShowSubtitle and HeaderStyle.Subtitle ~= "" then
+            local subtitleWidth = Draw.TextSize(HeaderStyle.Subtitle, fontSize)
+            Draw.Text(menu.X + menu.Width - padding - subtitleWidth, textY, Style.TextDisabled, HeaderStyle.Subtitle, fontSize)
+        end
     end
 
     if HeaderStyle.ShowAccentLine then

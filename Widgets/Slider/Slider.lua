@@ -2,6 +2,7 @@ local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
 local Icons = require("Core/Icons")
 local Input = require("Core/Input")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -118,45 +119,77 @@ local function MeasureLayout(data, text, hasToggle, editing)
     local padding = Scale.S(Layout.Padding)
     local valueSize = Scale.FontSize() * SliderStyle.ValueScale
     local chevronShape = SliderStyle.Shape == SliderStyle.Shapes.Chevron
+    local isRTL = Language.IsRTL()
 
     local layout = {}
-    layout.Right = data.X + data.Width - padding
     local reserveToggle = hasToggle or (chevronShape and SliderStyle.AlignWithToggles)
-
-    if SliderStyle.Shape == SliderStyle.Shapes.Ring then
-        layout.Right = layout.Right - Scale.S(SliderStyle.RingRadius * 2) - Scale.S(SliderStyle.ValueGap)
-    elseif reserveToggle then
-        layout.Right = layout.Right - Toggle.ControlWidth() - Scale.S(SliderStyle.ValueGap)
-    end
-
     local textWidth = Draw.TextSize(text, valueSize)
     if editing then textWidth = TextField.Width(nil, valueSize) end
 
     layout.ValueWidth = textWidth
-    layout.ValueX = layout.Right - textWidth
-    layout.ControlLeft = layout.ValueX
     layout.LeftChevronX = 0
     layout.RightChevronX = 0
 
-    if chevronShape then
-        local chevron = Scale.S(SliderStyle.ChevronSize)
-        local gap = Scale.S(SliderStyle.ChevronGap)
-
-        layout.ValueWidth = textWidth
-        if not editing then layout.ValueWidth = math.max(textWidth, Scale.S(SliderStyle.UnderlineMinWidth)) end
-
-        layout.RightChevronX = layout.Right - (chevron * 0.5)
-        layout.ValueX = layout.Right - chevron - gap - layout.ValueWidth
-        layout.LeftChevronX = layout.ValueX - gap - (chevron * 0.5)
-        layout.ControlLeft = layout.ValueX - gap - chevron
-
-        if not hasToggle and reserveToggle and not editing then
-            local extra = Toggle.ControlWidth() + Scale.S(SliderStyle.ValueGap)
-
-            layout.ValueWidth = layout.ValueWidth + extra
-            layout.Right = layout.Right + extra
-            layout.RightChevronX = layout.RightChevronX + extra
+    if isRTL then
+        layout.Left = data.X + padding
+        if SliderStyle.Shape == SliderStyle.Shapes.Ring then
+            layout.Left = layout.Left + Scale.S(SliderStyle.RingRadius * 2) + Scale.S(SliderStyle.ValueGap)
+        elseif reserveToggle then
+            layout.Left = layout.Left + Toggle.ControlWidth() + Scale.S(SliderStyle.ValueGap)
         end
+
+        if chevronShape then
+            local chevron = Scale.S(SliderStyle.ChevronSize)
+            local gap = Scale.S(SliderStyle.ChevronGap)
+            if not editing then layout.ValueWidth = math.max(textWidth, Scale.S(SliderStyle.UnderlineMinWidth)) end
+            if not hasToggle and reserveToggle and not editing then
+                local extra = Toggle.ControlWidth() + Scale.S(SliderStyle.ValueGap)
+                layout.ValueWidth = layout.ValueWidth + extra
+                layout.Left = layout.Left - extra
+            end
+            layout.LeftChevronX = layout.Left + (chevron * 0.5)
+            layout.ValueX = layout.Left + chevron + gap
+            layout.RightChevronX = layout.ValueX + layout.ValueWidth + gap + (chevron * 0.5)
+            layout.ControlLeft = layout.Left
+            layout.ControlRight = layout.ValueX + layout.ValueWidth + gap + chevron
+        else
+            layout.ValueX = layout.Left
+            layout.ControlLeft = layout.Left
+            layout.ControlRight = layout.ValueX + layout.ValueWidth
+        end
+        layout.Right = layout.ControlRight
+    else
+        layout.Right = data.X + data.Width - padding
+        if SliderStyle.Shape == SliderStyle.Shapes.Ring then
+            layout.Right = layout.Right - Scale.S(SliderStyle.RingRadius * 2) - Scale.S(SliderStyle.ValueGap)
+        elseif reserveToggle then
+            layout.Right = layout.Right - Toggle.ControlWidth() - Scale.S(SliderStyle.ValueGap)
+        end
+
+        layout.ValueX = layout.Right - textWidth
+        layout.ControlLeft = layout.ValueX
+
+        if chevronShape then
+            local chevron = Scale.S(SliderStyle.ChevronSize)
+            local gap = Scale.S(SliderStyle.ChevronGap)
+
+            layout.ValueWidth = textWidth
+            if not editing then layout.ValueWidth = math.max(textWidth, Scale.S(SliderStyle.UnderlineMinWidth)) end
+
+            layout.RightChevronX = layout.Right - (chevron * 0.5)
+            layout.ValueX = layout.Right - chevron - gap - layout.ValueWidth
+            layout.LeftChevronX = layout.ValueX - gap - (chevron * 0.5)
+            layout.ControlLeft = layout.ValueX - gap - chevron
+
+            if not hasToggle and reserveToggle and not editing then
+                local extra = Toggle.ControlWidth() + Scale.S(SliderStyle.ValueGap)
+
+                layout.ValueWidth = layout.ValueWidth + extra
+                layout.Right = layout.Right + extra
+                layout.RightChevronX = layout.RightChevronX + extra
+            end
+        end
+        layout.ControlRight = layout.Right
     end
 
     layout.TrackX = data.X + padding
@@ -172,8 +205,10 @@ local function UpdateDrag(data, layout, value, range)
     end
 
     local mouseX = Input.MousePos()
+    local isRTL = Language.IsRTL()
+    local inDragArea = isRTL and (mouseX > layout.ControlRight + Scale.S(SliderStyle.ValueGap)) or (mouseX < layout.ControlLeft - Scale.S(SliderStyle.ValueGap))
 
-    if data.Hovered and Input.MousePressed(Input.Mouse.Left) and mouseX < layout.ControlLeft - Scale.S(SliderStyle.ValueGap) then
+    if data.Hovered and Input.MousePressed(Input.Mouse.Left) and inDragArea then
         s_DragId = data.Id
     end
 
@@ -259,7 +294,7 @@ local function DrawRing(data, fill, hasToggle, enabled, on, alpha)
     local thickness = Scale.S(SliderStyle.RingThickness)
     local dotRadius = Scale.S(SliderStyle.RingDotRadius)
 
-    local cx = data.X + data.Width - Scale.S(Layout.Padding) - radius
+    local cx = Language.IsRTL() and (data.X + Scale.S(Layout.Padding) + radius) or (data.X + data.Width - Scale.S(Layout.Padding) - radius)
     local cy = data.Y + (data.Height * 0.5)
 
     local accent = Style.Accent
@@ -302,8 +337,8 @@ local function DrawValue(data, state, layout, text, editing, alpha)
 end
 
 local function DrawActionIcon(data, state, icon)
-    local rowRight = data.X + data.Width - Scale.S(Layout.Padding)
-    local columnCenter = rowRight - (Toggle.ControlWidth() * 0.5)
+    local padding = Scale.S(Layout.Padding)
+    local columnCenter = Language.IsRTL() and (data.X + padding + (Toggle.ControlWidth() * 0.5)) or (data.X + data.Width - padding - (Toggle.ControlWidth() * 0.5))
     local centerY = data.Y + (data.Height * 0.5)
     local active = math.max(state.Select, state.Hover)
 
@@ -336,14 +371,17 @@ local function SliderCore(label, value, range, enabled, actionIcon, action)
         end
     else
         local chevrons = SliderStyle.Shape == SliderStyle.Shapes.Chevron
-        local valueRight = layout.Right
-        if chevrons then valueRight = layout.ValueX + layout.ValueWidth end
+        local isRTL = Language.IsRTL()
+        local valueRight = layout.ValueX + layout.ValueWidth
+        local toggleClicked = isRTL and (mouseX < layout.Left) or (mouseX > layout.Right)
+        local chevronAreaEnd = chevrons and layout.ControlRight or valueRight
+        local chevronAreaStart = chevrons and layout.ControlLeft or layout.ValueX
 
         local keyActivate = data.Activated and not data.Clicked
-        local clickToggle = data.Clicked and hasToggle and mouseX > layout.Right
+        local clickToggle = data.Clicked and hasToggle and toggleClicked
         local clickValue = data.Clicked and SliderStyle.ClickValueToType and mouseX >= layout.ValueX and mouseX <= valueRight
-        local clickLeft = chevrons and data.Clicked and mouseX >= layout.ControlLeft and mouseX < layout.ValueX
-        local clickRight = chevrons and data.Clicked and mouseX > valueRight and mouseX <= layout.Right
+        local clickLeft = chevrons and data.Clicked and mouseX >= chevronAreaStart and mouseX < layout.ValueX
+        local clickRight = chevrons and data.Clicked and mouseX > valueRight and mouseX <= chevronAreaEnd
 
         if clickLeft or clickRight then
             local direction = -1
@@ -352,7 +390,7 @@ local function SliderCore(label, value, range, enabled, actionIcon, action)
             local stepped = Snap(value + (direction * range.Step), range)
             changed = stepped ~= value
             value = stepped
-        elseif (keyActivate or (data.Clicked and mouseX > layout.Right)) and action then
+        elseif (keyActivate or (data.Clicked and toggleClicked)) and action then
             fired = true
         elseif (keyActivate or clickToggle) and hasToggle then
             enabled.Value = not enabled.Value
@@ -379,8 +417,10 @@ local function SliderCore(label, value, range, enabled, actionIcon, action)
     local text = FormatValue(value, range)
     layout = MeasureLayout(data, text, reserve, editing)
 
+    local isRTL = Language.IsRTL()
     if data.Selected then
-        local inset = (data.X + data.Width - Scale.S(Layout.Padding)) - layout.ControlLeft + Scale.S(SliderStyle.ValueGap)
+        local inset = isRTL and (layout.ControlRight - (data.X + Scale.S(Layout.Padding)) + Scale.S(SliderStyle.ValueGap))
+            or ((data.X + data.Width - Scale.S(Layout.Padding)) - layout.ControlLeft + Scale.S(SliderStyle.ValueGap))
         local hint = nil
         if editing then
             hint = "Enter"
@@ -404,7 +444,7 @@ local function SliderCore(label, value, range, enabled, actionIcon, action)
     if hasToggle then emphasis = on * ToggleStyle.LabelBoost end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, label, emphasis)
+    Row.DrawLabel(data, state, label, emphasis, isRTL and (layout.ControlRight + Scale.S(SliderStyle.ValueGap)) or (layout.ControlLeft - Scale.S(SliderStyle.ValueGap)))
 
     if SliderStyle.Shape == SliderStyle.Shapes.Chevron then
         if editing then

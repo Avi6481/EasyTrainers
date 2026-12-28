@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
@@ -68,21 +69,30 @@ function Dropdown.Draw(label, ref, items, preview, always)
     local gap = Scale.S(SliderStyle.ChevronGap)
     local controlWidth = Toggle.ControlWidth()
 
-    local columnCenter = data.X + data.Width - padding - (controlWidth * 0.5)
-    local right = data.X + data.Width - padding - controlWidth - Scale.S(SliderStyle.ValueGap)
-
+    local isRTL = Language.IsRTL()
     local value = ItemLabel(items, ref.Value)
     local textWidth, textHeight = Draw.TextSize(value, valueSize)
-    local valueX = right - textWidth
+    local columnCenter, valueX, labelLimit
+    if isRTL then
+        local left = data.X + padding
+        columnCenter = left + (controlWidth * 0.5)
+        valueX = left + controlWidth + Scale.S(SliderStyle.ValueGap)
+        labelLimit = valueX + textWidth + Scale.S(SliderStyle.ValueGap)
+    else
+        columnCenter = data.X + data.Width - padding - (controlWidth * 0.5)
+        local right = data.X + data.Width - padding - controlWidth - Scale.S(SliderStyle.ValueGap)
+        valueX = right - textWidth
+        labelLimit = valueX - Scale.S(SliderStyle.ValueGap)
+    end
 
     if data.Selected then
-        Highlight.SetHint(Highlight.SelectHint(), (data.X + data.Width - padding) - valueX + gap)
+        Highlight.SetHint(Highlight.SelectHint(), controlWidth + Scale.S(SliderStyle.ValueGap) + textWidth + gap)
     end
 
     if not data.Visible then return changed end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, label)
+    Row.DrawLabel(data, state, label, nil, labelLimit)
 
     local centerY = data.Y + (data.Height * 0.5)
     local active = math.max(state.Select, state.Hover)

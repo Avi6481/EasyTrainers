@@ -3,6 +3,7 @@ local Binding = require("Core/Binding")
 local Draw = require("Core/Draw")
 local Icons = require("Core/Icons")
 local Input = require("Core/Input")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -398,8 +399,7 @@ function KeyBind.Draw(label, binding)
     local slider = SliderStyle
     local controlWidth = Toggle.ControlWidth()
     local padding = Scale.S(Layout.Padding)
-    local rowRight = data.X + data.Width - padding
-    local valueRight = rowRight - controlWidth - Scale.S(slider.ValueGap)
+    local isRTL = Language.IsRTL()
     local centerY = data.Y + (data.Height * 0.5)
     local valueSize = Scale.FontSize() * slider.ValueScale
 
@@ -418,16 +418,29 @@ function KeyBind.Draw(label, binding)
         valueWidth = Draw.TextSize(capturing and status or "None", valueSize)
     end
 
-    local valueLeft = valueRight - valueWidth
+    local columnCenter, valueLeft, valueRight, labelLimit
+    if isRTL then
+        local rowLeft = data.X + padding
+        columnCenter = rowLeft + (controlWidth * 0.5)
+        valueLeft = rowLeft + controlWidth + Scale.S(slider.ValueGap)
+        valueRight = valueLeft + valueWidth
+        labelLimit = valueRight + Scale.S(slider.ValueGap)
+    else
+        local rowRight = data.X + data.Width - padding
+        columnCenter = rowRight - (controlWidth * 0.5)
+        valueRight = rowRight - controlWidth - Scale.S(slider.ValueGap)
+        valueLeft = valueRight - valueWidth
+        labelLimit = valueLeft - Scale.S(slider.ValueGap)
+    end
 
     if data.Selected and not capturing then
-        Highlight.SetHint(Highlight.SelectHint(), rowRight - valueLeft + Scale.S(slider.ValueGap))
+        Highlight.SetHint(Highlight.SelectHint(), controlWidth + Scale.S(slider.ValueGap) + valueWidth + Scale.S(slider.ValueGap))
     end
 
     if not data.Visible then return changed end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, label)
+    Row.DrawLabel(data, state, label, nil, labelLimit)
 
     local active = math.max(state.Select, state.Hover)
     local textColor = Animation.LerpColor(Style.TextSoft, Style.Text, active)
@@ -435,10 +448,10 @@ function KeyBind.Draw(label, binding)
 
     if capturing and #names == 0 then
         local width, height = Draw.TextSize(status, valueSize)
-        Draw.Text(valueRight - width, centerY - (height * 0.5), Draw.WithAlpha(Style.Accent, pulse), status, valueSize)
+        Draw.Text(isRTL and valueLeft or (valueRight - width), centerY - (height * 0.5), Draw.WithAlpha(Style.Accent, pulse), status, valueSize)
     elseif #names == 0 then
         local width, height = Draw.TextSize("None", valueSize)
-        Draw.Text(valueRight - width, centerY - (height * 0.5), Style.TextDisabled, "None", valueSize)
+        Draw.Text(isRTL and valueLeft or (valueRight - width), centerY - (height * 0.5), Style.TextDisabled, "None", valueSize)
     else
         KeyBind.DrawKeycaps(names, valueRight, centerY, capturing and Style.Accent or Style.Border, textColor)
     end
@@ -446,7 +459,6 @@ function KeyBind.Draw(label, binding)
     local iconSize = Scale.FontSize() * ICON_SCALE
     local icon = Icons.Get("Keyboard")
     local iconWidth, iconHeight = Draw.TextSize(icon, iconSize)
-    local columnCenter = rowRight - (controlWidth * 0.5)
     local iconColor = capturing and Style.Accent or Animation.LerpColor(Style.TextDisabled, Style.Text, active * 0.6)
     Draw.Text(columnCenter - (iconWidth * 0.5), centerY - (iconHeight * 0.5), iconColor, icon, iconSize)
 

@@ -1,6 +1,7 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
 local Input = require("Core/Input")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -247,19 +248,24 @@ local function DrawRows(rect)
 
     s_Sheet.HighlightY, s_Sheet.HighlightVelocity = Animation.SmoothDamp(s_Sheet.HighlightY, target, s_Sheet.HighlightVelocity, HighlightStyle.SmoothTime, State.Time.Delta)
 
+    local isRTL = Language.IsRTL()
     Draw.PushClip(rect.X, rect.ListY, rect.Width, rect.ListHeight)
 
     Draw.RectFilled(rowX, s_Sheet.HighlightY, rowWidth, rect.RowHeight, HighlightStyle.Fill, rounding)
     if HighlightStyle.ShowAccent then
-        Draw.LeftAccent(rowX, s_Sheet.HighlightY, rect.RowHeight, Style.Accent, rounding, Scale.S(HighlightStyle.AccentWidth))
+        if isRTL then
+            Draw.RightAccent(rowX + rowWidth, s_Sheet.HighlightY, rect.RowHeight, Style.Accent, rounding, Scale.S(HighlightStyle.AccentWidth))
+        else
+            Draw.LeftAccent(rowX, s_Sheet.HighlightY, rect.RowHeight, Style.Accent, rounding, Scale.S(HighlightStyle.AccentWidth))
+        end
     end
     if HighlightStyle.BorderSize > 0 then
         Draw.Rect(rowX, s_Sheet.HighlightY, rowWidth, rect.RowHeight, HighlightStyle.Border, rounding, 0, HighlightStyle.BorderSize)
     end
 
     local ringRadius = Scale.S(SheetStyle.CurrentRingRadius)
-    local dotX = rowX + padding + ringRadius
-    local textX = dotX + ringRadius + Scale.S(8)
+    local dotX = isRTL and (rowX + rowWidth - padding - ringRadius) or (rowX + padding + ringRadius)
+    local textEdge = isRTL and (dotX - ringRadius - Scale.S(8)) or (dotX + ringRadius + Scale.S(8))
 
     for index, item in ipairs(s_Sheet.Items) do
         local y = RowY(rect, index)
@@ -272,12 +278,13 @@ local function DrawRows(rect)
             if isValue then Draw.Circle(dotX, centerY, ringRadius, Style.Accent, 1.4) end
 
             local color = (isCurrent or isValue) and Style.Text or Style.TextSoft
-            Draw.Text(textX, centerY - (fontSize * 0.5), color, item.Label, fontSize)
+            local labelX = isRTL and (textEdge - Draw.TextSize(item.Label, fontSize)) or textEdge
+            Draw.Text(labelX, centerY - (fontSize * 0.5), color, item.Label, fontSize)
 
             if item.Detail ~= "" then
                 local detailSize = fontSize * SheetStyle.DetailScale
                 local detailWidth, detailHeight = Draw.TextSize(item.Detail, detailSize)
-                local detailX = rowX + rowWidth - padding - detailWidth
+                local detailX = isRTL and (rowX + padding) or (rowX + rowWidth - padding - detailWidth)
                 local detailColor = isCurrent and Style.TextSoft or Style.TextDisabled
                 Draw.Text(detailX, centerY - (detailHeight * 0.5), detailColor, item.Detail, detailSize)
             end
@@ -313,12 +320,15 @@ function Sheet.Draw()
     local padding = Scale.S(Layout.Padding)
     local fontSize = Scale.FontSize()
     local titleY = rect.Y + ((titleHeight - fontSize) * 0.5)
-    Draw.Text(rect.X + padding, titleY, Style.Text, s_Sheet.Title, fontSize)
+    local isRTL = Language.IsRTL()
+    local titleX = isRTL and (rect.X + rect.Width - padding - Draw.TextSize(s_Sheet.Title, fontSize)) or (rect.X + padding)
+    Draw.Text(titleX, titleY, Style.Text, s_Sheet.Title, fontSize)
 
     if SheetStyle.ShowCount then
         local count = string.format("%d / %d", s_Sheet.Current, #s_Sheet.Items)
         local width = Draw.TextSize(count, fontSize)
-        Draw.Text(rect.X + rect.Width - padding - width, titleY, Style.TextDisabled, count, fontSize)
+        local countX = isRTL and (rect.X + padding) or (rect.X + rect.Width - padding - width)
+        Draw.Text(countX, titleY, Style.TextDisabled, count, fontSize)
     end
 
     DrawRows(rect)

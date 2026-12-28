@@ -1,3 +1,5 @@
+local Language = require("Core/Language")
+
 local Draw = {}
 
 Draw.Corners = {
@@ -193,11 +195,35 @@ function Draw.LeftAccent(x, y, h, color, rounding, thickness)
     end
 end
 
+function Draw.RightAccent(x, y, h, color, rounding, thickness)
+    thickness = thickness or 3
+    local radius = math.max(0, math.min(rounding or 0, h * 0.5))
+    local rows = math.floor(radius)
+    if rows == 0 then
+        Draw.RectFilled(x - thickness, y, thickness, h, color)
+        return
+    end
+
+    Draw.RectFilled(x - thickness, y + rows, thickness, h - (rows * 2), color)
+    for row = 0, rows - 1 do
+        local distance = radius - row - 0.5
+        local inset = radius - math.sqrt(math.max(0, (radius * radius) - (distance * distance)))
+        Draw.RectFilled(x - inset - thickness, y + row, thickness, 1, color)
+        Draw.RectFilled(x - inset - thickness, y + h - row - 1, thickness, 1, color)
+    end
+end
+
 function Draw.Card(x, y, w, h, rounding, fill, accent, accentWidth, shadow, border, offset)
     offset = offset or 0
     if shadow then Draw.RectFilled(x + offset, y + offset, w - offset, h - offset, shadow, rounding) end
     Draw.RectFilled(x, y, w - offset, h - offset, fill, rounding)
-    if accent then Draw.LeftAccent(x, y, h - offset, accent, rounding, accentWidth) end
+    if accent then
+        if Language.IsRTL() then
+            Draw.RightAccent(x + w - offset, y, h - offset, accent, rounding, accentWidth)
+        else
+            Draw.LeftAccent(x, y, h - offset, accent, rounding, accentWidth)
+        end
+    end
     if border then Draw.Rect(x, y, w - offset, h - offset, border, rounding, nil, 1) end
 end
 
@@ -330,8 +356,10 @@ end
 
 function Draw.TextWrapped(x, y, width, color, text, size)
     local _, lineHeight = Draw.TextSize("Ag", size)
+    local isRTL = Language.IsRTL()
     for index, line in ipairs(Draw.WrapLines(text, width, size)) do
-        Draw.Text(x, y + ((index - 1) * lineHeight), color, line, size)
+        local lineX = isRTL and (x + width - Draw.TextSize(line, size)) or x
+        Draw.Text(lineX, y + ((index - 1) * lineHeight), color, line, size)
     end
 end
 

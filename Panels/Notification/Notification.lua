@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local State = require("Core/State")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
@@ -118,7 +119,8 @@ local function DrawEntry(entry, x, y, width, height, labelSize, textSize, progre
     Draw.RectFilled(x + 8, y + height - barHeight - 5, (width - 18) * progress, barHeight, accent, 1)
 
     local _, labelHeight = Draw.TextSize("Ag", labelSize)
-    Draw.Text(x + padX, y + padY, accent, kind.Label, labelSize)
+    local labelX = Language.IsRTL() and (x + width - padX - Draw.TextSize(kind.Label, labelSize)) or (x + padX)
+    Draw.Text(labelX, y + padY, accent, kind.Label, labelSize)
     Draw.TextWrapped(x + padX, y + padY + labelHeight + Scale.S(4), width - (padX * 2), Style.Text, entry.Writer.Displayed, textSize)
 end
 

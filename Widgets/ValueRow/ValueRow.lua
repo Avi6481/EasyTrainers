@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
@@ -33,27 +34,41 @@ function ValueRow.Draw(label, value, action)
 
     local padding = Scale.S(Layout.Padding)
     local valueSize = Scale.FontSize() * SliderStyle.ValueScale
-    local rowRight = data.X + data.Width - padding
-    local valueRight = rowRight - Toggle.ControlWidth() - Scale.S(SliderStyle.ValueGap)
+    local isRTL = Language.IsRTL()
 
     if not data.Visible and not data.Selected then return action and data.Activated end
 
     local shown, textWidth, textHeight = Fit(state, value, data.Width * MAX_VALUE_SHARE, valueSize)
-    local valueX = valueRight - textWidth
-
     local gap = Scale.S(SliderStyle.ValueGap)
-    local labelRight = valueX - gap
+    local controlWidth = Toggle.ControlWidth()
+    local valueX, labelLimit
+
+    if isRTL then
+        local rowLeft = data.X + padding
+        valueX = rowLeft + controlWidth + gap
+        labelLimit = valueX + textWidth + gap
+    else
+        local rowRight = data.X + data.Width - padding
+        local valueRight = rowRight - controlWidth - gap
+        valueX = valueRight - textWidth
+        labelLimit = valueX - gap
+    end
+
     if data.Selected then
         local hint = nil
         if action then hint = Highlight.SelectHint() end
-        Highlight.SetHint(hint, rowRight - valueX + gap)
-        labelRight = labelRight - Highlight.HintWidth(hint) - gap
+        Highlight.SetHint(hint, controlWidth + gap + textWidth + gap)
+        if isRTL then
+            labelLimit = labelLimit + Highlight.HintWidth(hint) + gap
+        else
+            labelLimit = labelLimit - Highlight.HintWidth(hint) - gap
+        end
     end
 
     if not data.Visible then return action and data.Activated end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, label, nil, labelRight)
+    Row.DrawLabel(data, state, label, nil, labelLimit)
 
     local centerY = data.Y + (data.Height * 0.5)
     local active = math.max(state.Select, state.Hover)

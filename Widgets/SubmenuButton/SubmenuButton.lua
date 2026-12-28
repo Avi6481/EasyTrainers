@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
@@ -22,9 +23,7 @@ function SubmenuButton.Draw(label, submenu, badge)
 
     local padding = Scale.S(Layout.Padding)
     local controlWidth = Toggle.ControlWidth()
-    local rowRight = data.X + data.Width - padding
-    local columnCenter = rowRight - (controlWidth * 0.5)
-    local badgeRight = rowRight - controlWidth - Scale.S(SliderStyle.ValueGap)
+    local isRTL = Language.IsRTL()
     local centerY = data.Y + (data.Height * 0.5)
 
     local badgeSize = Scale.FontSize() * BADGE_SCALE
@@ -32,18 +31,30 @@ function SubmenuButton.Draw(label, submenu, badge)
     local hasBadge = badgeText ~= ""
     local badgeWidth, badgeHeight = 0, 0
     if hasBadge then badgeWidth, badgeHeight = Draw.TextSize(badgeText, badgeSize) end
-    local badgeX = badgeRight - badgeWidth
+
+    local columnCenter, badgeX, labelLimit
+    if isRTL then
+        local rowLeft = data.X + padding
+        columnCenter = rowLeft + (controlWidth * 0.5)
+        badgeX = rowLeft + controlWidth + Scale.S(SliderStyle.ValueGap)
+        labelLimit = (hasBadge and (badgeX + badgeWidth) or (rowLeft + controlWidth)) + Scale.S(SliderStyle.ValueGap)
+    else
+        local rowRight = data.X + data.Width - padding
+        columnCenter = rowRight - (controlWidth * 0.5)
+        local badgeRight = rowRight - controlWidth - Scale.S(SliderStyle.ValueGap)
+        badgeX = badgeRight - badgeWidth
+        labelLimit = (hasBadge and badgeX or (rowRight - controlWidth)) - Scale.S(SliderStyle.ValueGap)
+    end
 
     if data.Selected then
-        local left = rowRight - controlWidth
-        if hasBadge then left = badgeX end
-        Highlight.SetHint(Highlight.SelectHint(), rowRight - left + Scale.S(SliderStyle.ValueGap))
+        local hintSpan = controlWidth + (hasBadge and (badgeWidth + Scale.S(SliderStyle.ValueGap)) or 0) + Scale.S(SliderStyle.ValueGap)
+        Highlight.SetHint(Highlight.SelectHint(), hintSpan)
     end
 
     if not data.Visible then return data.Activated end
 
     Row.DrawBackground(data, state)
-    Row.DrawLabel(data, state, label)
+    Row.DrawLabel(data, state, label, nil, labelLimit)
 
     local active = math.max(state.Select, state.Hover)
 
@@ -53,7 +64,11 @@ function SubmenuButton.Draw(label, submenu, badge)
 
     local chevronColor = Animation.LerpColor(Style.TextDisabled, Style.Text, active * 0.7)
     local slide = Scale.S(2) * state.Select
-    Draw.Chevron(columnCenter + slide, centerY, Scale.S(SliderStyle.ChevronSize), "Right", chevronColor, Scale.S(SliderStyle.ChevronThickness))
+    if isRTL then
+        Draw.Chevron(columnCenter - slide, centerY, Scale.S(SliderStyle.ChevronSize), "Left", chevronColor, Scale.S(SliderStyle.ChevronThickness))
+    else
+        Draw.Chevron(columnCenter + slide, centerY, Scale.S(SliderStyle.ChevronSize), "Right", chevronColor, Scale.S(SliderStyle.ChevronThickness))
+    end
 
     return data.Activated
 end

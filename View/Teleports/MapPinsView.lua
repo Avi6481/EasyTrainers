@@ -1,3 +1,4 @@
+local Language = require("Core/Language")
 local Submenu = require("Navigation/Submenu")
 local Widgets = require("Widgets/Widgets")
 local Teleports = require("Features/Teleports/Teleports")
@@ -22,12 +23,12 @@ end
 local function PinInfo(pin)
     if pin.Doc then return pin.Doc end
 
-    pin.Doc = Doc.New(pin.Kind, pin.Name)
+    pin.Doc = Doc.New(Language.TranslateTeleportTerm(pin.Kind), Language.TranslateTeleportTerm(pin.Name))
     if pin.District then
-        table.insert(pin.Doc, { Kind = "Row", Label = L("teleports.info.district"), Value = pin.District })
+        table.insert(pin.Doc, { Kind = "Row", Label = L("teleports.info.district"), Value = Language.TranslateTeleportTerm(pin.District) })
     end
     if pin.Area and pin.Area ~= pin.Name then
-        table.insert(pin.Doc, { Kind = "Row", Label = L("teleports.info.area"), Value = pin.Area })
+        table.insert(pin.Doc, { Kind = "Row", Label = L("teleports.info.area"), Value = Language.TranslateTeleportTerm(pin.Area) })
     end
     table.insert(pin.Doc, {
         Kind = "Row",
@@ -39,7 +40,7 @@ local function PinInfo(pin)
 end
 
 function MapPinsView.Row(pin)
-    if Widgets.ValueRow(pin.Name, MapPinsView.Value(pin, pin.Tag), true) then Teleports.To(pin) end
+    if Widgets.ValueRow(Language.TranslateTeleportTerm(pin.Name), MapPinsView.Value(pin, Language.TranslateTeleportTerm(pin.Tag)), true) then Teleports.To(pin) end
     Widgets.Tip(L("teleports.pin.tip"))
     MapPinsView.Info(PinInfo, pin)
 end

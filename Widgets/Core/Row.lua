@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
@@ -58,9 +59,17 @@ end
 
 function Row.DrawLabel(data, state, label, emphasis, right)
     local size = Scale.FontSize()
-    local textX = data.X + Scale.S(Layout.Padding + (ButtonStyle.TextSlide * state.Select))
+    local padding = Scale.S(Layout.Padding + (ButtonStyle.TextSlide * state.Select))
     local textY = data.Y + ((data.Height - size) * 0.5) + Scale.S(ButtonStyle.PressOffset * state.Press)
     local amount = math.max(state.Select, state.Hover, emphasis or 0)
+    if Language.IsRTL() then
+        local rowRight = data.X + data.Width - padding
+        if right then label = Fit(state, label, math.floor(rowRight - right), size) end
+        local textWidth = Draw.TextSize(label, size)
+        Draw.Text(rowRight - textWidth, textY, Animation.LerpColor(Style.TextSoft, Style.Text, amount), label, size)
+        return
+    end
+    local textX = data.X + padding
     if right then label = Fit(state, label, math.floor(right - textX), size) end
     Draw.Text(textX, textY, Animation.LerpColor(Style.TextSoft, Style.Text, amount), label, size)
 end

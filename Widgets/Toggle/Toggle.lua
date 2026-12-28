@@ -1,5 +1,6 @@
 local Animation = require("Core/Animation")
 local Draw = require("Core/Draw")
+local Language = require("Core/Language")
 local Style = require("Style/Style")
 local Layout = require("Style/Layout")
 local Scale = require("Style/Scale")
@@ -20,7 +21,7 @@ local function DrawOrbit(data, on, value)
     local dotRadius = Scale.S(ToggleStyle.OrbitDotRadius)
     local ringRadius = Scale.S(ToggleStyle.OrbitRingRadius)
 
-    local cx = data.X + data.Width - Scale.S(Layout.Padding) - ringRadius
+    local cx = Language.IsRTL() and (data.X + Scale.S(Layout.Padding) + ringRadius) or (data.X + data.Width - Scale.S(Layout.Padding) - ringRadius)
     local cy = data.Y + (data.Height * 0.5)
 
     local accent = Style.Accent
@@ -41,7 +42,7 @@ local function DrawSwitch(data, on)
     local inset = Scale.S(ToggleStyle.KnobInset)
     local radius = height * 0.5
 
-    local x = data.X + data.Width - Scale.S(Layout.Padding) - width
+    local x = Language.IsRTL() and (data.X + Scale.S(Layout.Padding)) or (data.X + data.Width - Scale.S(Layout.Padding) - width)
     local y = data.Y + ((data.Height - height) * 0.5)
 
     local track = Animation.LerpColor(ToggleStyle.TrackOff, Style.Accent, on)
@@ -59,7 +60,7 @@ local function DrawLight(data, on)
     local radius = Scale.S(ToggleStyle.LightRadius)
     local glowRadius = Scale.S(ToggleStyle.LightGlowRadius)
 
-    local cx = data.X + data.Width - Scale.S(Layout.Padding) - radius
+    local cx = Language.IsRTL() and (data.X + Scale.S(Layout.Padding) + radius) or (data.X + data.Width - Scale.S(Layout.Padding) - radius)
     local cy = data.Y + (data.Height * 0.5)
 
     local accent = Style.Accent
